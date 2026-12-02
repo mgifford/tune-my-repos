@@ -1,6 +1,6 @@
 # Resource accounting summary
 
-Generated: 2026-11-25T01:01:29.245Z
+Generated: 2026-12-02T05:33:53.513Z
 
 Events: 5. Projects: 2. Tasks: 2.
 
@@ -43,15 +43,15 @@ Methods: codecarbon-process-energy-model. Boundaries: process-and-descendants.
 | Verified tasks | 0 |
 | Unverified or in-progress tasks | 0 |
 | Failed tasks | 0 |
-| GitHub API requests | 1044 |
-| Requests per evaluated repository | 7.35 |
+| GitHub API requests | 1084 |
+| Requests per evaluated repository | 7.53 |
 | HTTP 304 rate | 0.0% |
 | Cache hit rate | 0.0% |
-| Repositories evaluated | 142 |
+| Repositories evaluated | 144 |
 | Inventory scan complete | yes |
 | Workflow runs | 1 |
-| Workflow elapsed time | 177139 ms |
-| Summed job execution time | 174452 ms |
+| Workflow elapsed time | 192338 ms |
+| Summed job execution time | 188634 ms |
 
 ## Measurement quality
 
@@ -69,7 +69,7 @@ Methods: codecarbon-process-energy-model. Boundaries: process-and-descendants.
 | Unit | Value | Denominator | Coverage | Note |
 | --- | ---: | ---: | --- | --- |
 | Wh per verified maintenance task | — | 0 | unavailable | No verified tasks in this ledger. |
-| Wh per repository evaluated | — | 142 | unavailable | API evidence exists, but there is no local energy measurement for inventory activity; request counts are not converted into energy. |
+| Wh per repository evaluated | — | 144 | unavailable | API evidence exists, but there is no local energy measurement for inventory activity; request counts are not converted into energy. |
 
 Absolute totals above remain the primary record. A ratio is not shown when its denominator or measurement coverage is insufficient.
 
@@ -80,7 +80,7 @@ Absolute totals above remain the primary record. A ratio is not shown when its d
 | Monitoring events | 2 |
 | Collection time | 0 ms |
 | Collector CPU time | 0.107 CPU-seconds |
-| Ledger size | 24411 bytes |
+| Ledger size | 24400 bytes |
 | Raw measurement size | 0 bytes |
 
 ## Limitations
