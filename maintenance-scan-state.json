@@ -2,718 +2,723 @@
   "schema_version": "1.0.0",
   "repositories": {
     "mgifford/a11y-contracting": {
-      "last_scanned": "2026-11-29T17:25:33.054Z",
+      "last_scanned": "2026-12-02T06:31:57.556Z",
       "last_pushed_at": "2023-12-07T16:27:47Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/a11y-courses": {
-      "last_scanned": "2026-11-29T17:25:40.444Z",
+      "last_scanned": "2026-12-02T06:32:05.243Z",
       "last_pushed_at": "2020-03-06T14:25:35Z",
       "issues_etag": "W/\"d4ffd22817e42bde1ee4c1dc9caaeb9bb847245604fe5178883a764dab094b28\""
     },
     "mgifford/a11y-maps": {
-      "last_scanned": "2026-11-29T17:24:55.510Z",
+      "last_scanned": "2026-12-02T06:31:17.091Z",
       "last_pushed_at": "2026-10-24T09:43:00Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/a11y-mermaid-studio": {
-      "last_scanned": "2026-11-29T17:25:08.731Z",
+      "last_scanned": "2026-12-02T06:31:31.071Z",
       "last_pushed_at": "2026-06-16T11:57:05Z",
       "issues_etag": "W/\"13c05a654879f9f57c341980709d475f047a2a6f642fc1081c768ea9b8b40fb8\""
     },
     "mgifford/a11y-svg": {
-      "last_scanned": "2026-11-29T17:24:05.823Z",
+      "last_scanned": "2026-12-02T06:30:32.915Z",
       "last_pushed_at": "2026-11-27T17:44:47Z",
       "issues_etag": "W/\"145a07e20f7b6dc3344ecbc2715f78ce4124d4bc5141aaa1d221a766e8d05d96\""
     },
     "mgifford/a11y-voting": {
-      "last_scanned": "2026-11-29T17:25:36.851Z",
+      "last_scanned": "2026-12-02T06:32:01.330Z",
       "last_pushed_at": "2021-09-20T12:23:27Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/A11yFirst-CKEditor5-Plugin": {
-      "last_scanned": "2026-11-29T17:25:12.621Z",
+      "last_scanned": "2026-12-02T06:31:35.289Z",
       "last_pushed_at": "2026-05-18T00:33:21Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Accessibility-Resources-1": {
-      "last_scanned": "2026-11-29T17:25:36.035Z",
+      "last_scanned": "2026-12-02T06:32:00.476Z",
       "last_pushed_at": "2021-09-23T12:29:14Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/accessibility-sandbox": {
-      "last_scanned": "2026-11-29T17:24:46.475Z",
+      "last_scanned": "2026-12-02T06:31:07.869Z",
       "last_pushed_at": "2026-11-02T18:10:25Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/accessibility-skills": {
-      "last_scanned": "2026-11-29T17:24:35.210Z",
+      "last_scanned": "2026-12-02T06:30:56.918Z",
       "last_pushed_at": "2026-11-12T07:53:11Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/ACCESSIBILITY.md": {
-      "last_scanned": "2026-11-29T17:24:29.140Z",
-      "last_pushed_at": "2026-11-15T21:00:37Z",
+      "last_scanned": "2026-12-02T06:30:11.949Z",
+      "last_pushed_at": "2026-12-01T16:11:33Z",
       "issues_etag": "W/\"7226ebd4b0d15faf969beab52d4f7ea63b9c9fb3b10c18d545b361ce9878d140\""
     },
     "mgifford/accessible-buildings": {
-      "last_scanned": "2026-11-29T17:24:42.539Z",
+      "last_scanned": "2026-12-02T06:31:03.757Z",
       "last_pushed_at": "2026-11-02T19:30:15Z",
       "issues_etag": "W/\"eebd6476bd81809a35abcf2cdd02f51d669288ada0303d7f6cf34638fd6cc53c\""
     },
     "mgifford/ai-browser-test": {
-      "last_scanned": "2026-11-29T17:24:49.590Z",
+      "last_scanned": "2026-12-02T06:31:11.047Z",
       "last_pushed_at": "2026-10-30T10:46:17Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/AirScript": {
-      "last_scanned": "2026-11-29T17:24:25.446Z",
-      "last_pushed_at": "2026-11-15T22:04:13Z",
-      "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
+      "last_scanned": "2026-12-02T06:30:15.679Z",
+      "last_pushed_at": "2026-12-01T08:20:46Z",
+      "issues_etag": "W/\"e5dce1cd43baba1903080a5d4fd9a077677eaa28b61fc91530e246a4408ae747\""
     },
     "mgifford/airtime2": {
-      "last_scanned": "2026-11-29T17:24:54.819Z",
+      "last_scanned": "2026-12-02T06:31:16.286Z",
       "last_pushed_at": "2026-10-24T09:46:21Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/alt-text-scan": {
-      "last_scanned": "2026-11-29T17:24:48.086Z",
+      "last_scanned": "2026-12-02T06:31:09.459Z",
       "last_pushed_at": "2026-11-01T09:00:37Z",
       "issues_etag": "W/\"288581e8b0bc07f37aee978231c19897c4a47cd272c540550b6c6aedda6213ad\""
     },
     "mgifford/apca-wcag2": {
-      "last_scanned": "2026-11-29T17:25:07.872Z",
+      "last_scanned": "2026-12-02T06:31:30.077Z",
       "last_pushed_at": "2026-07-13T23:56:37Z",
       "issues_etag": "W/\"7557a130d7e50bf1a319eff39c0333be6a9b62294a325f5a3a6cfb1f6f69bfdc\""
     },
     "mgifford/arrm-checklist": {
-      "last_scanned": "2026-11-29T17:25:29.528Z",
+      "last_scanned": "2026-12-02T06:31:53.452Z",
       "last_pushed_at": "2025-08-15T17:46:35Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/audio-news": {
-      "last_scanned": "2026-11-29T17:25:03.723Z",
+      "last_scanned": "2026-12-02T06:31:26.208Z",
       "last_pushed_at": "2026-09-14T00:41:54Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/bellwether": {
-      "last_scanned": "2026-11-29T17:24:53.445Z",
+      "last_scanned": "2026-12-02T06:31:14.809Z",
       "last_pushed_at": "2026-10-30T10:38:45Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/caart": {
-      "last_scanned": "2026-11-29T17:25:30.996Z",
+      "last_scanned": "2026-12-02T06:31:55.095Z",
       "last_pushed_at": "2025-07-29T22:02:20Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/checker-suite": {
-      "last_scanned": "2026-11-29T17:25:39.673Z",
+      "last_scanned": "2026-12-02T06:32:04.440Z",
       "last_pushed_at": "2021-01-13T17:07:55Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/content-first-wireframe": {
-      "last_scanned": "2026-11-29T17:24:40.688Z",
+      "last_scanned": "2026-12-02T06:31:02.774Z",
       "last_pushed_at": "2026-11-02T19:30:57Z",
       "issues_etag": "W/\"de97fff1d694b42464f18194bca4b294a4466eced866198b76674a8d28b5081b\""
     },
     "mgifford/contrast-plus": {
-      "last_scanned": "2026-11-29T17:24:23.515Z",
+      "last_scanned": "2026-12-02T06:30:49.614Z",
       "last_pushed_at": "2026-11-16T12:37:49Z",
       "issues_etag": "W/\"8424ba0a20c5993587956ef433306d2dec8d5f7c515f4bb9f27438506509288e\""
     },
     "mgifford/d5-charter": {
-      "last_scanned": "2026-11-29T17:25:44.621Z",
+      "last_scanned": "2026-12-02T06:32:09.804Z",
       "last_pushed_at": "2017-10-21T17:25:33Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/daily-cap": {
-      "last_scanned": "2026-11-29T17:24:14.739Z",
+      "last_scanned": "2026-12-02T06:30:37.261Z",
       "last_pushed_at": "2026-11-25T05:39:27Z",
       "issues_etag": "W/\"66dfccbb7aa26d92192abe9f9f6424f97f8dfb240db1b4c2edf6805c1cfd334c\""
     },
     "mgifford/daily-dap": {
-      "last_scanned": "2026-11-29T17:24:02.796Z",
-      "last_pushed_at": "2026-11-28T18:07:55Z",
-      "issues_etag": "W/\"8991ef2637117354f11c5fc150663cfb0750d2346a5468606a2a460fc1119012\""
+      "last_scanned": "2026-12-02T06:30:23.545Z",
+      "last_pushed_at": "2026-11-30T23:15:06Z",
+      "issues_etag": "W/\"446c16fea2368a82b31b0ca127341cdafa853c1c810f018fd158bbdc9a05f9ed\""
     },
     "mgifford/daily-hhs": {
-      "last_scanned": "2026-11-29T17:24:44.944Z",
+      "last_scanned": "2026-12-02T06:31:06.387Z",
       "last_pushed_at": "2026-11-02T18:11:10Z",
       "issues_etag": "W/\"c18dee728cebb653840448834afd58a48d2eb32a7eac9f9120928a39494dc7f2\""
     },
     "mgifford/design-system-scan": {
-      "last_scanned": "2026-11-29T17:25:13.386Z",
+      "last_scanned": "2026-12-02T06:31:36.118Z",
       "last_pushed_at": "2026-04-28T14:50:16Z",
       "issues_etag": "W/\"fc1d91d4ddeb6ffa2457843cce4ec93bfa73843c4c8f7296da2e8e051754ca55\""
     },
     "mgifford/DiDay": {
-      "last_scanned": "2026-11-29T17:24:31.294Z",
-      "last_pushed_at": "2026-11-15T02:26:37Z",
-      "issues_etag": "W/\"88aafc9d568593c38046c23f0510c1c5e968c3de32c15af2461719a9d7ac5f16\""
+      "last_scanned": "2026-12-02T06:30:03.079Z",
+      "last_pushed_at": "2026-12-01T19:23:06Z",
+      "issues_etag": "W/\"4eae75cc422d9705e23d5de2b64162e214ed0023fd6bf917437860718bdd35c2\""
     },
     "mgifford/digitalbuyingguide.org": {
-      "last_scanned": "2026-11-29T17:25:25.882Z",
+      "last_scanned": "2026-12-02T06:31:49.435Z",
       "last_pushed_at": "2025-10-29T15:18:59Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/DigitalPolicies": {
-      "last_scanned": "2026-11-29T17:25:11.145Z",
+      "last_scanned": "2026-12-02T06:31:33.605Z",
       "last_pushed_at": "2026-06-01T19:21:20Z",
       "issues_etag": "W/\"783a2cbf69cfd19c4bc992cfc9725ed23f427a84411e8f5022a2ff02181246dc\""
     },
     "mgifford/ditap-1-pager": {
-      "last_scanned": "2026-11-29T17:25:02.248Z",
+      "last_scanned": "2026-12-02T06:31:24.684Z",
       "last_pushed_at": "2026-09-15T12:31:34Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/dot-gov-scans": {
-      "last_scanned": "2026-11-29T17:23:49.576Z",
-      "last_pushed_at": "2026-11-29T14:14:20Z",
-      "issues_etag": "W/\"c93b800f849fc488423b7480f67bf5934ff0e4df48e3dfee1ec384653e71d79d\""
+      "last_scanned": "2026-12-02T06:29:46.418Z",
+      "last_pushed_at": "2026-12-02T06:27:35Z",
+      "issues_etag": "W/\"32b4ca7302f3cf3e0585b7ba52e6bdc4d266bbbe785b5fdf1fe869ab68ba559a\""
     },
     "mgifford/dpg-dpi-govstack-map": {
-      "last_scanned": "2026-11-29T17:24:34.506Z",
-      "last_pushed_at": "2026-11-13T07:39:37Z",
+      "last_scanned": "2026-12-02T06:30:06.606Z",
+      "last_pushed_at": "2026-12-01T19:01:03Z",
       "issues_etag": "W/\"fbd9ec1e01e56fd82e517eeefd5f5218bc6890a0c57f2684c5942e75fec848db\""
     },
     "mgifford/Drupal-Accessibility-Quicksheet": {
-      "last_scanned": "2026-11-29T17:25:42.537Z",
+      "last_scanned": "2026-12-02T06:32:07.536Z",
       "last_pushed_at": "2018-01-01T22:51:35Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Drupal-CLF-2.0-Theme": {
-      "last_scanned": "2026-11-29T17:25:47.434Z",
+      "last_scanned": "2026-12-02T06:32:12.769Z",
       "last_pushed_at": "2009-08-19T00:34:11Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/drupal-cms": {
-      "last_scanned": "2026-11-29T17:24:22.504Z",
+      "last_scanned": "2026-12-02T06:30:48.642Z",
       "last_pushed_at": "2026-11-16T13:29:23Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/drupal-core": {
-      "last_scanned": "2026-11-29T17:24:04.796Z",
-      "last_pushed_at": "2026-11-27T18:12:50Z",
-      "issues_etag": "W/\"161f7285109087a751806d6fc238bafeaad84597099e34505344668de82f5d4b\""
+      "last_scanned": "2026-12-02T06:30:29.140Z",
+      "last_pushed_at": "2026-11-30T16:22:28Z",
+      "issues_etag": "W/\"43ea71be138208a12d59c2d8a402351213192f9e703aed41af73c2c6c77122dd\""
     },
     "mgifford/drupal-core-lab": {
-      "last_scanned": "2026-11-29T17:23:55.121Z",
-      "last_pushed_at": "2026-11-29T12:24:14Z",
+      "last_scanned": "2026-12-02T06:29:54.760Z",
+      "last_pushed_at": "2026-12-02T02:57:49Z",
       "issues_etag": "W/\"2e10e3a72fba5ce55753fdcb995991c752ac5be9378199436d683c66023a10d0\""
     },
     "mgifford/drupal-diff": {
-      "last_scanned": "2026-11-29T17:25:10.345Z",
+      "last_scanned": "2026-12-02T06:31:32.665Z",
       "last_pushed_at": "2026-06-04T16:24:11Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Drupal-docs": {
-      "last_scanned": "2026-11-29T17:24:32.831Z",
+      "last_scanned": "2026-12-02T06:30:56.071Z",
       "last_pushed_at": "2026-11-13T16:58:41Z",
       "issues_etag": "W/\"ccbe10c2fa42d5ac7c123440f2a83ab23cda31ab13eef93116e602f007283a6e\""
     },
     "mgifford/drupal-open-dash": {
-      "last_scanned": "2026-11-29T17:23:57.842Z",
-      "last_pushed_at": "2026-11-29T04:52:44Z",
-      "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
+      "last_scanned": "2026-12-02T06:30:17.784Z",
+      "last_pushed_at": "2026-12-01T08:12:41Z",
+      "issues_etag": "W/\"fab832be52f68a655978a0b807d113c787b053753fb0a2610f0fe39474e5b179\""
     },
     "mgifford/EchoLocate": {
-      "last_scanned": "2026-11-29T17:24:35.935Z",
+      "last_scanned": "2026-12-02T06:30:57.764Z",
       "last_pushed_at": "2026-11-11T23:34:06Z",
       "issues_etag": "W/\"7adcc10a7a9d6e4f602685f10cc86682bfd73b74ec65ceb82b14691848f7a7d0\""
     },
     "mgifford/edu-scans": {
-      "last_scanned": "2026-11-29T17:23:51.819Z",
-      "last_pushed_at": "2026-11-29T14:13:27Z",
-      "issues_etag": "W/\"3001647d66f5e7d5cc19e051f163f02dbea378c7d5df62a2ba42f4873c5e5844\""
+      "last_scanned": "2026-12-02T06:30:00.466Z",
+      "last_pushed_at": "2026-12-01T23:50:32Z",
+      "issues_etag": "W/\"cac10943aa5f64821a839040dbd9549ee9285620910b2c6bc1b68dd8f80d0cf3\""
     },
     "mgifford/eiii_crawler": {
-      "last_scanned": "2026-11-29T17:25:38.991Z",
+      "last_scanned": "2026-12-02T06:32:03.689Z",
       "last_pushed_at": "2021-01-13T17:12:39Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/eu-plus-government-scans": {
-      "last_scanned": "2026-11-29T17:23:48.452Z",
-      "last_pushed_at": "2026-11-29T16:44:12Z",
-      "issues_etag": "W/\"aaa6904fdf65d9ee7e61ab271128e18e4bdd414522dac9ec8851628c620ea682\""
+      "last_scanned": "2026-12-02T06:29:53.009Z",
+      "last_pushed_at": "2026-12-02T03:21:21Z",
+      "issues_etag": "W/\"88922aec6f952bc952ca118ddc7e7b7349c1519c2141fb29dd20d02fb2757470\""
     },
     "mgifford/federal-contracting-skills": {
-      "last_scanned": "2026-11-29T17:25:16.441Z",
+      "last_scanned": "2026-12-02T06:31:39.173Z",
       "last_pushed_at": "2026-04-17T02:24:17Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Find-Overlays": {
-      "last_scanned": "2026-11-29T17:24:19.302Z",
-      "last_pushed_at": "2026-11-23T16:13:26Z",
+      "last_scanned": "2026-12-02T06:30:27.821Z",
+      "last_pushed_at": "2026-11-30T17:10:28Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/vital-core": {
-      "last_scanned": "2026-11-29T17:24:08.489Z",
-      "last_pushed_at": "2026-11-27T17:15:04Z",
-      "issues_etag": "W/\"24193366e80ad1b7545f717a1a466f0c475542d57b420cd750d4370bf1e0e924\""
+      "last_scanned": "2026-12-02T06:30:30.947Z",
+      "last_pushed_at": "2026-11-30T14:05:50Z",
+      "issues_etag": "W/\"684b3d1e95641c04078133b0fb7fa55812e40780c0a1fac42f5203c674bb8531\""
     },
     "mgifford/mgifford.github.io": {
-      "last_scanned": "2026-11-29T17:24:18.435Z",
-      "last_pushed_at": "2026-11-23T20:49:11Z",
+      "last_scanned": "2026-12-02T06:29:50.737Z",
+      "last_pushed_at": "2026-12-02T04:53:27Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/wcag-spine": {
-      "last_scanned": "2026-11-29T17:23:57.026Z",
-      "last_pushed_at": "2026-11-29T09:48:15Z",
+      "last_scanned": "2026-12-02T06:30:07.970Z",
+      "last_pushed_at": "2026-12-01T18:33:42Z",
       "issues_etag": "W/\"f26fc3e251b3999f0f4ef0d92e8c1277f825d813cefde0607a1fe01a65031e22\""
     },
     "mgifford/tune-my-repos": {
-      "last_scanned": "2026-11-29T17:24:03.654Z",
-      "last_pushed_at": "2026-11-28T17:22:30Z",
-      "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
+      "last_scanned": "2026-12-02T06:29:49.291Z",
+      "last_pushed_at": "2026-12-02T05:34:15Z",
+      "issues_etag": "W/\"fa2f541387483f586f2f0f04b3cda7ca71c895bf24137b14ebe671692f346194\""
     },
     "mgifford/open-scans": {
-      "last_scanned": "2026-11-29T17:24:09.267Z",
-      "last_pushed_at": "2026-11-27T16:48:44Z",
-      "issues_etag": "W/\"1b0120643b9cfcf151570ec47f87ec23b5b2a5a35569bcc93663b1c93a4483f5\""
+      "last_scanned": "2026-12-02T06:30:09.940Z",
+      "last_pushed_at": "2026-12-01T18:24:06Z",
+      "issues_etag": "W/\"dc0a7ad005b68034afd3ba015f890a93e5de1e59c2e348a0bfade89a37df21f6\""
     },
     "mgifford/EchoDeMontolieu": {
-      "last_scanned": "2026-11-29T17:24:59.856Z",
+      "last_scanned": "2026-12-02T06:31:22.195Z",
       "last_pushed_at": "2026-10-12T04:38:04Z",
       "issues_etag": "W/\"f8d140c36155556700cc028a9f47379820875073966977d11b9f8fa5ee8bf2ba\""
     },
     "mgifford/top-task-finder": {
-      "last_scanned": "2026-11-29T17:24:33.636Z",
-      "last_pushed_at": "2026-11-13T16:37:35Z",
+      "last_scanned": "2026-12-02T06:30:26.596Z",
+      "last_pushed_at": "2026-11-30T19:02:03Z",
       "issues_etag": "W/\"1557e457bc29e24b61f1ed3dc12e700cfb3baeecf64475fc6329b37129005c50\""
     },
     "mgifford/smart-cookbook": {
-      "last_scanned": "2026-11-29T17:24:19.981Z",
+      "last_scanned": "2026-12-02T06:30:45.867Z",
       "last_pushed_at": "2026-11-23T14:47:33Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/open-susty-scans": {
-      "last_scanned": "2026-11-29T17:24:26.161Z",
+      "last_scanned": "2026-12-02T06:30:51.285Z",
       "last_pushed_at": "2026-11-15T22:00:51Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/inclusive-emergency-readiness": {
-      "last_scanned": "2026-11-29T17:24:28.381Z",
+      "last_scanned": "2026-12-02T06:30:53.572Z",
       "last_pushed_at": "2026-11-15T21:04:21Z",
       "issues_etag": "W/\"3f4164de901bfa7037887e51c5ea20068f6faec2103f28eb4a57cba3e7f4a298\""
     },
     "mgifford/wai-yaml-ld": {
-      "last_scanned": "2026-11-29T17:24:27.369Z",
+      "last_scanned": "2026-12-02T06:30:52.592Z",
       "last_pushed_at": "2026-11-15T22:00:05Z",
       "issues_etag": "W/\"7e5ea6acd4ba0987d5f26120506ed29292ade20423abe81b267fdaa08cab901f\""
     },
     "mgifford/w3c-a11y-maturity-model": {
-      "last_scanned": "2026-11-29T17:24:15.509Z",
+      "last_scanned": "2026-12-02T06:30:42.591Z",
       "last_pushed_at": "2026-11-25T04:53:34Z",
-      "issues_etag": "W/\"11ae64cca1ff36f7af8203f93672178501f0e3c6c6ec63d7aedb4cd86dd8bef7\""
+      "issues_etag": "W/\"b787d063a96ebcaaaa25d318413fcae14923faa17f38cd9dd28f341fbe582c3c\""
     },
     "mgifford/pdf-crawler": {
-      "last_scanned": "2026-11-29T17:24:21.058Z",
+      "last_scanned": "2026-12-02T06:30:47.228Z",
       "last_pushed_at": "2026-11-21T00:06:20Z",
       "issues_etag": "W/\"165ee070448c7d76c778a79723654353cf7c79fcd4062fcf6c97a9205e846f6c\""
     },
     "mgifford/gh-open-dash": {
-      "last_scanned": "2026-11-29T17:24:17.552Z",
+      "last_scanned": "2026-12-02T06:30:45.158Z",
       "last_pushed_at": "2026-11-23T21:01:43Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/ox.ca": {
-      "last_scanned": "2026-11-29T17:24:39.633Z",
+      "last_scanned": "2026-12-02T06:31:01.766Z",
       "last_pushed_at": "2026-11-05T13:01:26Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/neighbourhood-solar": {
-      "last_scanned": "2026-11-29T17:25:00.693Z",
+      "last_scanned": "2026-12-02T06:31:23.057Z",
       "last_pushed_at": "2026-10-10T21:31:10Z",
       "issues_etag": "W/\"1eed90ccabfabd286c3c9e26504d40501212af548d69620c7e65d325b71a2f67\""
     },
     "mgifford/wayback-extractor": {
-      "last_scanned": "2026-11-29T17:24:24.482Z",
+      "last_scanned": "2026-12-02T06:30:50.567Z",
       "last_pushed_at": "2026-11-15T22:05:17Z",
       "issues_etag": "W/\"c9b31ec860507bae17f0c411615a58618c2cefeb08a7a4b8ed99b34ed9f8de18\""
     },
     "mgifford/SUSTAINABILITY.md": {
-      "last_scanned": "2026-11-29T17:24:41.688Z",
-      "last_pushed_at": "2026-11-02T19:30:18Z",
+      "last_scanned": "2026-12-02T06:29:57.233Z",
+      "last_pushed_at": "2026-12-02T00:40:53Z",
       "issues_etag": "W/\"4a4d11fd99b9d97e7ebd76fb2853895785da294f479ffdd4ed3b00398af45ff7\""
     },
     "mgifford/wai-linkedobjects": {
-      "last_scanned": "2026-11-29T17:24:44.122Z",
+      "last_scanned": "2026-12-02T06:31:05.342Z",
       "last_pushed_at": "2026-11-02T18:14:48Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/FOSDEM-website": {
-      "last_scanned": "2026-11-29T17:23:53.537Z",
-      "last_pushed_at": "2026-11-29T13:45:11Z",
-      "issues_etag": "W/\"898ed9d5a0172ebd016024fd8a79fee440189e047aa5e87852af864c953ff532\""
+      "last_scanned": "2026-12-02T06:29:55.922Z",
+      "last_pushed_at": "2026-12-02T01:27:44Z",
+      "issues_etag": "W/\"b2ed082932ef55e1374ec4fb0751a9b4f465c38f9a5f937c2ea9a31ef02f771f\""
     },
     "mgifford/gh-summary": {
-      "last_scanned": "2026-11-29T17:24:29.824Z",
-      "last_pushed_at": "2026-11-15T05:37:08Z",
+      "last_scanned": "2026-12-02T06:30:31.951Z",
+      "last_pushed_at": "2026-11-30T07:25:03Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/whisper-slides": {
-      "last_scanned": "2026-11-29T17:24:47.276Z",
+      "last_scanned": "2026-12-02T06:31:08.629Z",
       "last_pushed_at": "2026-11-02T18:10:14Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/markdown-slides-editor": {
-      "last_scanned": "2026-11-29T17:25:01.500Z",
+      "last_scanned": "2026-12-02T06:31:23.927Z",
       "last_pushed_at": "2026-09-24T12:58:37Z",
       "issues_etag": "W/\"1e7b76a5ffba646b6100184cb4b565bc407dcd1cb59cdc0ab6f7af165b309851\""
     },
     "mgifford/openapi-reference": {
-      "last_scanned": "2026-11-29T17:24:43.340Z",
+      "last_scanned": "2026-12-02T06:31:04.545Z",
       "last_pushed_at": "2026-11-02T19:29:58Z",
       "issues_etag": "W/\"50c486f4e14d46176567db96a583028d7b908c719385198181f5e64c8a0ebaa1\""
     },
     "mgifford/wsg-mooc": {
-      "last_scanned": "2026-11-29T17:24:50.968Z",
+      "last_scanned": "2026-12-02T06:31:12.484Z",
       "last_pushed_at": "2026-10-30T10:45:59Z",
       "issues_etag": "W/\"5faebe17f125381236f2c43a36237c8a5a3b708bc142a723ab97fb12f97e892a\""
     },
     "mgifford/open-accessibility-workbench": {
-      "last_scanned": "2026-11-29T17:24:57.142Z",
+      "last_scanned": "2026-12-02T06:31:18.701Z",
       "last_pushed_at": "2026-10-23T21:39:12Z",
       "issues_etag": "W/\"45569a06aad962cd3264b9aafc62b53fd0e4419745e2b0f99d49cc136186e61a\""
     },
     "mgifford/OpenWealth": {
-      "last_scanned": "2026-11-29T17:24:45.610Z",
+      "last_scanned": "2026-12-02T06:31:07.124Z",
       "last_pushed_at": "2026-11-02T18:11:01Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/unosw.plus": {
-      "last_scanned": "2026-11-29T17:24:48.795Z",
+      "last_scanned": "2026-12-02T06:31:10.238Z",
       "last_pushed_at": "2026-10-30T10:48:51Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/open-site-review": {
-      "last_scanned": "2026-11-29T17:25:03.009Z",
+      "last_scanned": "2026-12-02T06:31:25.424Z",
       "last_pushed_at": "2026-09-15T12:26:38Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/firefox-energy-scanner": {
-      "last_scanned": "2026-11-29T17:24:21.739Z",
+      "last_scanned": "2026-12-02T06:30:47.937Z",
       "last_pushed_at": "2026-11-19T10:25:58Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/open-data-guide": {
-      "last_scanned": "2026-11-29T17:24:56.391Z",
+      "last_scanned": "2026-12-02T06:31:17.849Z",
       "last_pushed_at": "2026-10-23T21:41:57Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/sunclipse": {
-      "last_scanned": "2026-11-29T17:25:04.371Z",
-      "last_pushed_at": "2026-09-13T15:18:24Z",
+      "last_scanned": "2026-12-02T06:30:18.651Z",
+      "last_pushed_at": "2026-12-01T05:39:19Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/ontario-home-energy-futures": {
-      "last_scanned": "2026-11-29T17:25:05.034Z",
+      "last_scanned": "2026-12-02T06:31:27.091Z",
       "last_pushed_at": "2026-08-12T05:29:44Z",
       "issues_etag": "W/\"22802104238847442ee65c0529c5ef45efb3e9820d4d6b5fb0ddcaa387b19123\""
     },
     "mgifford/upstream-first": {
-      "last_scanned": "2026-11-29T17:24:52.648Z",
+      "last_scanned": "2026-12-02T06:31:14.042Z",
       "last_pushed_at": "2026-10-30T10:40:12Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/wsg-webmcp-experiment": {
-      "last_scanned": "2026-11-29T17:25:05.714Z",
+      "last_scanned": "2026-12-02T06:31:27.807Z",
       "last_pushed_at": "2026-07-27T07:09:02Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Hex-Bicup-Rotor": {
-      "last_scanned": "2026-11-29T17:25:06.397Z",
+      "last_scanned": "2026-12-02T06:31:28.668Z",
       "last_pushed_at": "2026-07-23T21:04:17Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/generated_content_a11y": {
-      "last_scanned": "2026-11-29T17:25:07.139Z",
+      "last_scanned": "2026-12-02T06:31:29.340Z",
       "last_pushed_at": "2026-07-21T01:29:12Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/perception": {
-      "last_scanned": "2026-11-29T17:24:37.590Z",
+      "last_scanned": "2026-12-02T06:30:59.481Z",
       "last_pushed_at": "2026-11-10T22:14:45Z",
       "issues_etag": "W/\"9b2bc19da35e43ad962b758d611906fc26e912fe913a47b37ccac0ac7156b922\""
     },
     "mgifford/susty-house": {
-      "last_scanned": "2026-11-29T17:25:09.435Z",
+      "last_scanned": "2026-12-02T06:31:31.807Z",
       "last_pushed_at": "2026-06-08T14:10:57Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/timezone-helper": {
-      "last_scanned": "2026-11-29T17:25:11.896Z",
+      "last_scanned": "2026-12-02T06:31:34.475Z",
       "last_pushed_at": "2026-05-23T18:22:18Z",
       "issues_etag": "W/\"a419f031c4096ff55c2a2c46cbbbaa11928bde1791c62a0f65a75403641e534f\""
     },
     "mgifford/find-publiccode.yml": {
-      "last_scanned": "2026-11-29T17:24:51.881Z",
+      "last_scanned": "2026-12-02T06:31:13.336Z",
       "last_pushed_at": "2026-10-30T10:41:36Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/STYLES.md": {
-      "last_scanned": "2026-11-29T17:25:14.142Z",
+      "last_scanned": "2026-12-02T06:31:36.845Z",
       "last_pushed_at": "2026-04-25T18:52:10Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/TraceA11y": {
-      "last_scanned": "2026-11-29T17:25:14.818Z",
+      "last_scanned": "2026-12-02T06:31:37.655Z",
       "last_pushed_at": "2026-04-25T02:03:41Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/python-acr": {
-      "last_scanned": "2026-11-29T17:25:15.780Z",
+      "last_scanned": "2026-12-02T06:31:38.486Z",
       "last_pushed_at": "2026-04-17T02:55:18Z",
       "issues_etag": "W/\"2235f8e511898f82e9ca53cc7a4911c3c7148b551f51470b17814528cad26b4b\""
     },
     "mgifford/pen-archive": {
-      "last_scanned": "2026-11-29T17:24:38.186Z",
+      "last_scanned": "2026-12-02T06:31:00.240Z",
       "last_pushed_at": "2026-11-10T21:27:34Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/html2html": {
-      "last_scanned": "2026-11-29T17:25:17.139Z",
+      "last_scanned": "2026-12-02T06:31:39.913Z",
       "last_pushed_at": "2026-04-04T17:22:43Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/mermaid-graphs": {
-      "last_scanned": "2026-11-29T17:24:54.116Z",
+      "last_scanned": "2026-12-02T06:31:15.581Z",
       "last_pushed_at": "2026-10-27T11:25:39Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/procurement-ld": {
-      "last_scanned": "2026-11-29T17:25:17.845Z",
+      "last_scanned": "2026-12-02T06:31:40.740Z",
       "last_pushed_at": "2026-02-28T22:55:17Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/We4Authors": {
-      "last_scanned": "2026-11-29T17:25:18.591Z",
+      "last_scanned": "2026-12-02T06:31:41.484Z",
       "last_pushed_at": "2026-01-20T22:00:52Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/risky-weather": {
-      "last_scanned": "2026-11-29T17:25:19.340Z",
+      "last_scanned": "2026-12-02T06:31:42.312Z",
       "last_pushed_at": "2026-01-06T15:00:42Z",
       "issues_etag": "W/\"d50db4d3e6ce7131027e3761a3fcfa28f9d43448a9e7031c805203a610b1c910\""
     },
     "mgifford/show-suggester": {
-      "last_scanned": "2026-11-29T17:25:20.001Z",
+      "last_scanned": "2026-12-02T06:31:43.066Z",
       "last_pushed_at": "2026-01-05T16:13:11Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/learn-github-game": {
-      "last_scanned": "2026-11-29T17:25:20.859Z",
+      "last_scanned": "2026-12-02T06:31:43.999Z",
       "last_pushed_at": "2026-01-05T16:12:34Z",
       "issues_etag": "W/\"1dc079d0784f07bb9f537fb3c1c6e35b0aef162aaf23ac99c026aeaa37d84b3c\""
     },
     "mgifford/foss4gov": {
-      "last_scanned": "2026-11-29T17:25:21.659Z",
+      "last_scanned": "2026-12-02T06:31:44.797Z",
       "last_pushed_at": "2025-12-12T14:16:43Z",
       "issues_etag": "W/\"dac5d8c24080efb2eb95eec839471986eab284ed8078c5de4e167eb9a5b95f47\""
     },
     "mgifford/w3c-tpac-arrm-breakout": {
-      "last_scanned": "2026-11-29T17:25:22.341Z",
+      "last_scanned": "2026-12-02T06:31:45.643Z",
       "last_pushed_at": "2025-11-11T01:17:17Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/w3c-tpac-susty-breakout": {
-      "last_scanned": "2026-11-29T17:25:23.089Z",
+      "last_scanned": "2026-12-02T06:31:46.537Z",
       "last_pushed_at": "2025-11-09T23:40:44Z",
       "issues_etag": "W/\"798b1a27f98c099b7dfd49c7929691f6c1cbbce06d5a0de470324ec42206c3da\""
     },
     "mgifford/Food-W3C-Kobe": {
-      "last_scanned": "2026-11-29T17:25:23.750Z",
+      "last_scanned": "2026-12-02T06:31:47.230Z",
       "last_pushed_at": "2025-11-06T15:53:12Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/w3c-tpac-template": {
-      "last_scanned": "2026-11-29T17:25:24.452Z",
+      "last_scanned": "2026-12-02T06:31:47.948Z",
       "last_pushed_at": "2025-11-01T19:18:42Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Food-FWD50-Ottawa": {
-      "last_scanned": "2026-11-29T17:25:25.160Z",
+      "last_scanned": "2026-12-02T06:31:48.666Z",
       "last_pushed_at": "2025-10-29T15:22:49Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/latest-news": {
-      "last_scanned": "2026-11-29T17:25:26.671Z",
+      "last_scanned": "2026-12-02T06:31:50.455Z",
       "last_pushed_at": "2025-10-06T16:03:39Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Opquast": {
-      "last_scanned": "2026-11-29T17:25:27.486Z",
+      "last_scanned": "2026-12-02T06:31:51.195Z",
       "last_pushed_at": "2025-09-08T14:55:20Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/oss-procurement": {
-      "last_scanned": "2026-11-29T17:25:28.145Z",
+      "last_scanned": "2026-12-02T06:31:51.959Z",
       "last_pushed_at": "2025-09-06T18:01:58Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/User-Interface-Options-UIO-Bookmarklet": {
-      "last_scanned": "2026-11-29T17:25:28.852Z",
+      "last_scanned": "2026-12-02T06:31:52.661Z",
       "last_pushed_at": "2025-09-01T15:28:06Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/print-css-bookmarklet": {
-      "last_scanned": "2026-11-29T17:25:30.287Z",
+      "last_scanned": "2026-12-02T06:31:54.368Z",
       "last_pushed_at": "2025-07-31T14:07:14Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/github-a11y-scanner": {
-      "last_scanned": "2026-11-29T17:25:31.707Z",
+      "last_scanned": "2026-12-02T06:31:55.859Z",
       "last_pushed_at": "2025-07-24T14:36:52Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/wsg-priority": {
-      "last_scanned": "2026-11-29T17:25:32.340Z",
+      "last_scanned": "2026-12-02T06:31:56.778Z",
       "last_pushed_at": "2025-07-17T16:18:51Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/open-source-contracting": {
-      "last_scanned": "2026-11-29T17:25:33.784Z",
+      "last_scanned": "2026-12-02T06:31:58.247Z",
       "last_pushed_at": "2023-05-05T14:00:54Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Personas": {
-      "last_scanned": "2026-11-29T17:25:34.529Z",
+      "last_scanned": "2026-12-02T06:31:58.984Z",
       "last_pushed_at": "2022-06-01T14:24:08Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/sustainability-contracting": {
-      "last_scanned": "2026-11-29T17:25:35.268Z",
+      "last_scanned": "2026-12-02T06:31:59.655Z",
       "last_pushed_at": "2022-03-31T12:40:15Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/reader-mode-testing": {
-      "last_scanned": "2026-11-29T17:25:37.572Z",
+      "last_scanned": "2026-12-02T06:32:02.161Z",
       "last_pushed_at": "2021-06-23T22:15:21Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/python-gsheets": {
-      "last_scanned": "2026-11-29T17:25:38.267Z",
+      "last_scanned": "2026-12-02T06:32:02.918Z",
       "last_pushed_at": "2021-04-20T15:38:16Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/gifsack-or-wolford": {
-      "last_scanned": "2026-11-29T17:25:41.167Z",
+      "last_scanned": "2026-12-02T06:32:06.015Z",
       "last_pushed_at": "2019-08-17T16:57:12Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Ottawa-Business-Waste-Reduction": {
-      "last_scanned": "2026-11-29T17:25:41.831Z",
+      "last_scanned": "2026-12-02T06:32:06.791Z",
       "last_pushed_at": "2018-01-23T14:15:08Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Thursday-Ted-Talk-Tapas": {
-      "last_scanned": "2026-11-29T17:25:43.309Z",
+      "last_scanned": "2026-12-02T06:32:08.362Z",
       "last_pushed_at": "2017-11-20T11:02:09Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/recycling": {
-      "last_scanned": "2026-11-29T17:25:43.963Z",
+      "last_scanned": "2026-12-02T06:32:09.081Z",
       "last_pushed_at": "2017-11-17T02:18:26Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/osm-rohingya-crisis": {
-      "last_scanned": "2026-11-29T17:25:45.336Z",
+      "last_scanned": "2026-12-02T06:32:10.540Z",
       "last_pushed_at": "2017-10-02T17:10:11Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/READi": {
-      "last_scanned": "2026-11-29T17:25:46.072Z",
+      "last_scanned": "2026-12-02T06:32:11.286Z",
       "last_pushed_at": "2017-05-01T20:15:45Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/GoC-IT-Plan": {
-      "last_scanned": "2026-11-29T17:25:46.807Z",
+      "last_scanned": "2026-12-02T06:32:12.061Z",
       "last_pushed_at": "2016-07-04T18:36:34Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/vital-core-data": {
-      "last_scanned": "2026-11-29T17:23:59.533Z",
-      "last_pushed_at": "2026-11-28T20:34:02Z",
+      "last_scanned": "2026-12-02T06:29:47.266Z",
+      "last_pushed_at": "2026-12-02T06:18:29Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/pdf-alt-fixer": {
-      "last_scanned": "2026-11-29T17:24:58.499Z",
+      "last_scanned": "2026-12-02T06:31:20.439Z",
       "last_pushed_at": "2026-10-15T21:47:18Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/pdf_alt_text": {
-      "last_scanned": "2026-11-29T17:24:59.153Z",
+      "last_scanned": "2026-12-02T06:31:21.335Z",
       "last_pushed_at": "2026-10-15T16:40:51Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/permutations": {
-      "last_scanned": "2026-11-29T17:24:57.835Z",
+      "last_scanned": "2026-12-02T06:31:19.483Z",
       "last_pushed_at": "2026-10-20T20:15:03Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/vital-core-nsf": {
-      "last_scanned": "2026-11-29T17:24:11.014Z",
+      "last_scanned": "2026-12-02T06:30:34.883Z",
       "last_pushed_at": "2026-11-27T13:06:31Z",
-      "issues_etag": "W/\"9df28b87720addf0e1c60d9b8dbb69d43f33fec3deaeae29dd29051f330adcae\""
+      "issues_etag": "W/\"2a569eb2580afd44612ddbc9331ecdeede07621fb825994444cb507bf6bd05c1\""
     },
     "mgifford/vital-core-nsf-data": {
-      "last_scanned": "2026-11-29T17:23:58.773Z",
-      "last_pushed_at": "2026-11-29T03:16:30Z",
+      "last_scanned": "2026-12-02T06:29:48.131Z",
+      "last_pushed_at": "2026-12-02T06:09:01Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/mena-policy-observatory": {
-      "last_scanned": "2026-11-29T17:24:38.805Z",
+      "last_scanned": "2026-12-02T06:31:00.956Z",
       "last_pushed_at": "2026-11-10T19:17:16Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/html2sign-language": {
-      "last_scanned": "2026-11-29T17:24:36.751Z",
+      "last_scanned": "2026-12-02T06:30:58.555Z",
       "last_pushed_at": "2026-11-11T23:29:50Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/openacr-release-evidence": {
-      "last_scanned": "2026-11-29T17:24:11.707Z",
-      "last_pushed_at": "2026-11-26T18:33:42Z",
-      "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
+      "last_scanned": "2026-12-02T06:30:20.058Z",
+      "last_pushed_at": "2026-12-01T03:32:57Z",
+      "issues_etag": "W/\"8efda14f4dbf8b7178036954fa862fac3ad320efec27db28c18fae5b6da59c49\""
     },
     "mgifford/open-market-research-mcp": {
-      "last_scanned": "2026-11-29T17:24:31.967Z",
+      "last_scanned": "2026-12-02T06:30:55.113Z",
       "last_pushed_at": "2026-11-13T21:07:21Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/WCAG_by_Role": {
-      "last_scanned": "2026-11-29T17:24:30.471Z",
+      "last_scanned": "2026-12-02T06:30:54.334Z",
       "last_pushed_at": "2026-11-15T02:33:08Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/Containers-Hamlet": {
-      "last_scanned": "2026-11-29T17:24:16.166Z",
+      "last_scanned": "2026-12-02T06:30:43.619Z",
       "last_pushed_at": "2026-11-24T14:22:18Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/design-system-lab": {
-      "last_scanned": "2026-11-29T17:24:16.808Z",
+      "last_scanned": "2026-12-02T06:30:44.435Z",
       "last_pushed_at": "2026-11-24T00:31:16Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/FASTER": {
-      "last_scanned": "2026-11-29T17:24:13.655Z",
-      "last_pushed_at": "2026-11-26T00:16:53Z",
+      "last_scanned": "2026-12-02T06:30:24.572Z",
+      "last_pushed_at": "2026-11-30T19:27:43Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/blocknote-diff-lab": {
-      "last_scanned": "2026-11-29T17:24:12.977Z",
+      "last_scanned": "2026-12-02T06:30:36.312Z",
       "last_pushed_at": "2026-11-26T00:41:20Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/svg-review": {
-      "last_scanned": "2026-11-29T17:24:12.344Z",
+      "last_scanned": "2026-12-02T06:30:35.593Z",
       "last_pushed_at": "2026-11-26T09:23:10Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     },
     "mgifford/oln": {
-      "last_scanned": "2026-11-29T17:23:46.814Z",
-      "last_pushed_at": "2026-11-29T14:49:29Z",
+      "last_scanned": "2026-12-02T06:29:51.858Z",
+      "last_pushed_at": "2026-12-02T04:28:24Z",
+      "issues_etag": "W/\"4e584596cc5cf7abf88218fcb317c8bac458726dacac4821566a3f66b97445cc\""
+    },
+    "mgifford/weekly-dispatch": {
+      "last_scanned": "2026-12-02T06:29:43.846Z",
+      "last_pushed_at": "2026-11-30T19:31:37Z",
       "issues_etag": "\"e39be4879a8c5a25c64fc8eeba365d8a4d09e305c81ef74cd6b49c83d068be48\""
     }
   }
