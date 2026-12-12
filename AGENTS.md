@@ -469,7 +469,9 @@ indexable and easy to identify:
 - JSON-LD structured data appropriate to the page type;
 - one clear H1;
 - a favicon with an SVG primary and a PNG/ICO fallback, plus an
-  `apple-touch-icon` where relevant.
+  `apple-touch-icon` where relevant;
+- site-level `robots.txt` and `sitemap.xml`, including a wildcard
+  `Disallow: /` and an invalid or empty sitemap.
 
 Report these as **discoverability signals**, not ranking guarantees or
 "AEO conformance". A missing tag is only a finding when the page was actually

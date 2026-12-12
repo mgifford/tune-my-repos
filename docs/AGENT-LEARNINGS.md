@@ -37,6 +37,19 @@ available to the next query.
 
 ## Entries
 
+### 2026-12-11 — robots.txt and sitemap.xml are site-level, not page-level
+- Scope: `analyzer.js`, SEO/AEO checks.
+- Lesson: `robots.txt` lives at the origin root, while `sitemap.xml` may be
+  under the project path or at the root. Check both and follow a `Sitemap:`
+  declaration from robots.txt first. If a declared sitemap is unreadable, report
+  unknown, not missing; a 404 is absent and can be reported.
+- Evidence: `checkSiteFiles` in `analyzer.js`; `siteFileFindings` in
+  `analyzer-helpers.js`; tests cover valid, absent, unreadable, wildcard
+  disallow, and empty sitemap cases.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
+
 ### 2026-12-11 — GitHub Pages allows browser metadata fetches
 - Scope: `analyzer.js`, SEO/AEO checks.
 - Lesson: GitHub Pages responses include `access-control-allow-origin: *`, so

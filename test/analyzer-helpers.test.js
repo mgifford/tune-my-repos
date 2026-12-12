@@ -8,7 +8,10 @@ const {
   sortResults,
   formatCommunity,
   analyzePageMetadata,
-  seoAeoFindings
+  seoAeoFindings,
+  analyzeRobotsTxt,
+  analyzeSitemapXml,
+  siteFileFindings
 } = require('../analyzer-helpers.js');
 
 // --- Accessibility context ------------------------------------------------
@@ -284,4 +287,52 @@ test('page metadata: an empty page is unknown rather than a false pass', () => {
   assert.equal(metadata.title, '');
   assert.equal(metadata.hasIcon, false);
   assert.equal(metadata.h1Count, 0);
+});
+
+
+test('robots.txt: reads a sitemap reference and detects wildcard disallow', () => {
+  const robots = analyzeRobotsTxt('User-agent: *\nAllow: /\nSitemap: https://example.test/sitemap.xml\n', 'https://example.test/robots.txt');
+  assert.equal(robots.hasSitemap, true);
+  assert.deepEqual(robots.sitemapUrls, ['https://example.test/sitemap.xml']);
+  assert.equal(robots.disallowAll, false);
+
+  const blocked = analyzeRobotsTxt('User-agent: *\nDisallow: /\n', 'https://example.test/robots.txt');
+  assert.equal(blocked.disallowAll, true);
+});
+
+test('sitemap.xml: counts URL entries and rejects an invalid root', () => {
+  const sitemap = analyzeSitemapXml('<urlset><url><loc>https://example.test/</loc></url></urlset>', 'https://example.test/sitemap.xml');
+  assert.equal(sitemap.valid, true);
+  assert.equal(sitemap.urlCount, 1);
+  const invalid = analyzeSitemapXml('<html></html>', 'https://example.test/sitemap.xml');
+  assert.equal(invalid.valid, false);
+});
+
+test('site-file findings: missing robots.txt and sitemap.xml are reported', () => {
+  const findings = siteFileFindings({ robots: null, sitemap: null }, 'https://example.test/', {
+    robotsUrl: 'https://example.test/robots.txt',
+    sitemapUrl: 'https://example.test/sitemap.xml'
+  });
+  const titles = findings.map((finding) => finding.title);
+  assert.ok(titles.includes('Missing robots.txt'));
+  assert.ok(titles.includes('Missing sitemap.xml'));
+});
+
+test('site-file findings: a wildcard disallow is important, not merely missing', () => {
+  const robots = analyzeRobotsTxt('User-agent: *\nDisallow: /\n', 'https://example.test/robots.txt');
+  const findings = siteFileFindings({ robots, sitemap: analyzeSitemapXml('<urlset><url><loc>https://example.test/</loc></url></urlset>') }, 'https://example.test/', {
+    robotsUrl: 'https://example.test/robots.txt',
+    sitemapUrl: 'https://example.test/sitemap.xml'
+  });
+  assert.ok(findings.some((finding) => finding.title === 'robots.txt blocks all crawling'));
+});
+
+test('site-file findings: a present sitemap with no URLs is reported', () => {
+  const robots = analyzeRobotsTxt('User-agent: *\nSitemap: https://example.test/sitemap.xml\n');
+  const sitemap = analyzeSitemapXml('<urlset></urlset>', 'https://example.test/sitemap.xml');
+  const findings = siteFileFindings({ robots, sitemap }, 'https://example.test/', {
+    robotsUrl: 'https://example.test/robots.txt',
+    sitemapUrl: 'https://example.test/sitemap.xml'
+  });
+  assert.ok(findings.some((finding) => finding.title === 'Sitemap has no URLs'));
 });
