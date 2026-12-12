@@ -513,6 +513,115 @@
     return findings;
   }
 
+  function analyzeRobotsTxt(text, url = '') {
+    const source = String(text || '');
+    const lines = source.split(/\r?\n/);
+    const sitemapUrls = [];
+    let groupIsWildcard = false;
+    let disallowAll = false;
+    let allowAll = false;
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const separator = line.indexOf(':');
+      if (separator < 0) continue;
+      const key = line.slice(0, separator).trim().toLowerCase();
+      const value = line.slice(separator + 1).trim();
+      if (key === 'user-agent') {
+        groupIsWildcard = value === '*';
+      } else if (key === 'disallow' && groupIsWildcard && value === '/') {
+        disallowAll = true;
+      } else if (key === 'allow' && groupIsWildcard && value === '/') {
+        allowAll = true;
+      } else if (key === 'sitemap' && value) {
+        sitemapUrls.push(value);
+      }
+    }
+
+    return {
+      url,
+      present: true,
+      disallowAll,
+      allowAll,
+      sitemapUrls,
+      hasSitemap: sitemapUrls.length > 0,
+      lineCount: lines.length
+    };
+  }
+
+  function analyzeSitemapXml(text, url = '') {
+    const source = String(text || '');
+    const urlCount = (source.match(/<loc>\s*[^<]+<\/loc>/gi) || []).length;
+    return {
+      url,
+      present: true,
+      valid: /<urlset\b/i.test(source) || /<sitemapindex\b/i.test(source),
+      urlCount,
+      hasUrls: urlCount > 0
+    };
+  }
+
+  function siteFileFindings({ robots, sitemap } = {}, pageUrl, urls = {}) {
+    const findings = [];
+    const add = (title, severity, description, why, recommendation, evidence, timeEstimate = '15–45 minutes') => {
+      findings.push({
+        category: 'seo',
+        severity,
+        title,
+        description,
+        why_it_matters: why,
+        recommendation,
+        evidence: [pageUrl, ...(evidence || [])].filter(Boolean),
+        automated: false,
+        time_estimate: timeEstimate,
+        requires_write_access: true
+      });
+    };
+
+    if (robots === null) {
+      add('Missing robots.txt', 'recommended',
+        'No robots.txt was found at the site root.',
+        'robots.txt is the standard place to state crawl rules and point crawlers at the sitemap.',
+        'Add robots.txt at the site root with a Sitemap: line and only the crawl rules that are actually needed.',
+        [urls.robotsUrl]);
+    } else if (robots && robots.disallowAll) {
+      add('robots.txt blocks all crawling', 'important',
+        'robots.txt has a wildcard User-agent group with Disallow: /.',
+        'A wildcard Disallow: / asks every crawler to stay out; that may be intentional, but it defeats search discoverability if it is accidental.',
+        'Remove the wildcard Disallow: / unless the site is intentionally excluded. If it is intentional, document why.',
+        [urls.robotsUrl]);
+    } else if (robots && !robots.hasSitemap) {
+      add('robots.txt does not reference a sitemap', 'optional',
+        'robots.txt has no Sitemap: line.',
+        'A Sitemap: line helps crawlers find the sitemap without guessing the URL.',
+        'Add a Sitemap: line with the absolute sitemap URL.',
+        [urls.robotsUrl]);
+    }
+
+    if (sitemap === null) {
+      add('Missing sitemap.xml', 'recommended',
+        'No sitemap.xml was found at the checked site paths.',
+        'A sitemap lists the canonical URLs so crawlers can discover pages that are not linked from the homepage.',
+        'Add sitemap.xml with canonical, absolute URLs and reference it from robots.txt.',
+        [urls.sitemapUrl]);
+    } else if (!sitemap.valid) {
+      add('Invalid sitemap.xml', 'recommended',
+        'The sitemap does not contain a urlset or sitemapindex element.',
+        'An invalid sitemap is ignored, so its URLs are not discovered through it.',
+        'Use a valid sitemap format with a urlset (or sitemapindex) root, and validate it.',
+        [urls.sitemapUrl]);
+    } else if (!sitemap.hasUrls) {
+      add('Sitemap has no URLs', 'recommended',
+        'The sitemap contains no <loc> entries.',
+        'An empty sitemap does not help crawlers discover anything.',
+        'Add canonical page URLs or remove the empty sitemap until it has content.',
+        [urls.sitemapUrl]);
+    }
+
+    return findings;
+  }
+
   function timestamp(value) {
     if (!value) return 0;
     const time = Date.parse(value);
@@ -580,6 +689,9 @@
     sortResults,
     formatCommunity,
     analyzePageMetadata,
-    seoAeoFindings
+    seoAeoFindings,
+    analyzeRobotsTxt,
+    analyzeSitemapXml,
+    siteFileFindings
   };
 });

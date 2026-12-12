@@ -25,7 +25,7 @@ This tool evaluates repositories against established compliance, security, acces
 - **About box metadata** - Validates repository description, website, and topics for better discoverability
 - **README topic suggestions** - Suggests GitHub topics from README keywords when the About box has no topics (public READMEs; private repositories fall back to the generic recommendation)
 - **Community signals (adoption context)** - Shows stars, forks, watchers, and (single-repo only) contributors separately from maturity, with a transparent community-reach sort
-- **GitHub Pages discoverability** - Checks the deployed page title, description, canonical URL, language, viewport, robots/noindex, Open Graph, JSON-LD, H1 structure, and favicon (SVG plus fallback)
+- **GitHub Pages discoverability** - Checks the deployed page title, description, canonical URL, language, viewport, robots/noindex, Open Graph, JSON-LD, H1 structure, favicon (SVG plus fallback), and site-level robots.txt/sitemap.xml
 - **Flexible result sorting** - Sort by last updated, name, maturity, number of findings, or community reach
 - **Governance templates above the fold** - ACCESSIBILITY.md and SUSTAINABILITY.md template links stay visible when those files are missing
 - **GitHub Flavored Markdown prompts** - Every "Copy AI Prompt" asks the assistant for valid GFM, not a prose blob or an HTML fragment
@@ -152,20 +152,21 @@ When a repository has GitHub Pages enabled, the analyzer fetches the deployed
 page and inspects its `<head>` metadata and favicon links. It reports findings
 for a missing or empty title, missing meta description, missing canonical URL,
 missing `html lang`, missing viewport, an accidental `noindex`, missing Open
-Graph metadata, missing JSON-LD, heading problems, and a missing SVG favicon (or
-any favicon at all).
+Graph metadata, missing JSON-LD, heading problems, a missing SVG favicon (or
+any favicon at all), a missing `robots.txt` or `sitemap.xml`, a wildcard
+`Disallow: /`, and an invalid or empty sitemap.
 
 Here, **AEO** means making the page’s entity and topic legible to answer
-gines, not a formal standard with a conformance test. These are
+engines, not a formal standard with a conformance test. These are
 **discoverability signals**, not ranking guarantees or an “AEO conformance”
-claim. The check reads metadata only; it does not judge content
-quality, crawl the site, or verify that a search engine has indexed it. It does
-not yet check `robots.txt` or `sitemap.xml`.
+claim. The check reads page metadata and the two site-level files; it does not
+judge content quality, crawl the site, or verify that a search engine has
+indexed it.
 
 A missing tag is only reported when the page was actually fetched. If the fetch
 is blocked by CORS, times out, or returns a non-HTML response, the result is
-recorded as a limitation rather than as a missing tag. The JSON export includes a
-`page_checks` object with the URL and what was observed.
+recorded as a limitation rather than as a missing tag. The JSON export includes
+`page_checks` and `site_files` objects with the URLs and what was observed.
 
 Favicon recommendations ask for an SVG primary (`<link rel="icon"
 type="image/svg+xml" href="/favicon.svg">`) with a PNG/ICO fallback and an
@@ -180,6 +181,7 @@ type="image/svg+xml" href="/favicon.svg">`) with a PNG/ICO fallback and an
 - **maintenance.html** - Maintenance control plane dashboard (security visibility, Dependabot status)
 - **maintenance.js** - Maintenance dashboard rendering and rollup loading
 - **favicon.svg** / **favicon-32.png** / **apple-touch-icon.png** - Site icon set (SVG primary, PNG fallback, Apple touch icon)
+- **robots.txt** / **sitemap.xml** - Crawl policy and canonical page list for the published site
 - **styles.css** / **maintenance.css** - Responsive design with dark mode support
 - **AGENTS.md** - Complete governance rules and standards
 

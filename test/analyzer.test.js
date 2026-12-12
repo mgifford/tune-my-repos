@@ -232,7 +232,8 @@ test('analyzer: Pages metadata checks are skipped when the page is unavailable',
   } finally {
     global.fetch = originalFetch;
   }
-  assert.equal(result.findings.length, 0);
+  assert.equal(result.findings.some(f => f.title === 'Missing page title'), false);
+  assert.ok(result.findings.some(f => f.title === 'Missing robots.txt'));
   assert.ok(result.limitations.some(item => /SEO\/AEO checks skipped/.test(item)));
 });
 
@@ -254,4 +255,85 @@ test('analyzer: Pages metadata findings are added for a thin page', async () => 
   assert.ok(result.findings.some(f => f.title === 'Missing favicon'));
   assert.ok(result.page_checks);
   assert.equal(result.page_checks.url, 'https://owner.github.io/repo/');
+});
+
+test('analyzer: site-file checks accept a valid robots.txt and sitemap.xml', async () => {
+  const analyzer = new GitHubAnalyzer();
+  const result = baseResult();
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/robots.txt')) {
+      return { status: 200, ok: true, text: async () => 'User-agent: *\nAllow: /\nSitemap: https://owner.github.io/repo/sitemap.xml\n' };
+    }
+    if (path.endsWith('/sitemap.xml')) {
+      return { status: 200, ok: true, text: async () => '<urlset><url><loc>https://owner.github.io/repo/</loc></url></urlset>' };
+    }
+    return { status: 404, ok: false, text: async () => '' };
+  };
+  try {
+    await analyzer.checkSiteFiles('https://owner.github.io/repo/', result);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.site_files.robots.state, 'present');
+  assert.equal(result.site_files.sitemap.state, 'present');
+  assert.equal(result.site_files.sitemap.url_count, 1);
+});
+
+test('analyzer: absent robots.txt and sitemap.xml produce findings', async () => {
+  const analyzer = new GitHubAnalyzer();
+  const result = baseResult();
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ status: 404, ok: false, text: async () => '' });
+  try {
+    await analyzer.checkSiteFiles('https://owner.github.io/repo/', result);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  const titles = result.findings.map(f => f.title);
+  assert.ok(titles.includes('Missing robots.txt'));
+  assert.ok(titles.includes('Missing sitemap.xml'));
+});
+
+test('analyzer: an unreadable robots.txt is unknown, not missing', async () => {
+  const analyzer = new GitHubAnalyzer();
+  const result = baseResult();
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (new URL(url).pathname.endsWith('/robots.txt')) {
+      return { status: 403, ok: false, text: async () => '' };
+    }
+    return { status: 404, ok: false, text: async () => '' };
+  };
+  try {
+    await analyzer.checkSiteFiles('https://owner.github.io/repo/', result);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(result.findings.some(f => f.title === 'Missing robots.txt'), false);
+  assert.ok(result.limitations.some(item => /robots\.txt check unavailable/.test(item)));
+});
+
+test('analyzer: wildcard Disallow is reported as a crawling block', async () => {
+  const analyzer = new GitHubAnalyzer();
+  const result = baseResult();
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/robots.txt')) {
+      return { status: 200, ok: true, text: async () => 'User-agent: *\nDisallow: /\n' };
+    }
+    if (path.endsWith('/sitemap.xml')) {
+      return { status: 200, ok: true, text: async () => '<urlset><url><loc>https://owner.github.io/repo/</loc></url></urlset>' };
+    }
+    return { status: 404, ok: false, text: async () => '' };
+  };
+  try {
+    await analyzer.checkSiteFiles('https://owner.github.io/repo/', result);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.ok(result.findings.some(f => f.title === 'robots.txt blocks all crawling'));
 });
