@@ -178,6 +178,122 @@ class GitHubAnalyzer {
     }
 
     /**
+     * Fetch a site-level text file (robots.txt or sitemap.xml). A 404/410 is
+     * absent; a permission error, rate limit, timeout, or 5xx is unknown.
+     */
+    async fetchSiteText(url) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        try {
+            const response = await fetch(url, {
+                signal: controller.signal,
+                headers: { 'Accept': 'text/plain, application/xml, text/xml' }
+            });
+            if (response.status === 404 || response.status === 410) {
+                return { state: 'absent', url };
+            }
+            if (!response.ok) {
+                return { state: 'unknown', url, message: `HTTP ${response.status}` };
+            }
+            const text = await response.text();
+            return { state: 'present', url, text: text.slice(0, 200000) };
+        } catch (error) {
+            return { state: 'unknown', url, message: error.message };
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Check robots.txt and sitemap.xml at the site level. Missing files are
+     * only reported when the file was actually absent; a failed fetch is
+     * unknown and is recorded as a limitation.
+     */
+    async checkSiteFiles(pageUrl, result) {
+        if (!this.helpers) return;
+        let page;
+        try {
+            page = new URL(pageUrl);
+        } catch {
+            return;
+        }
+
+        const robotsUrl = new URL('/robots.txt', page.origin).href;
+        const sitemapRelative = new URL('sitemap.xml', pageUrl).href;
+        const sitemapRoot = new URL('/sitemap.xml', page.origin).href;
+
+        const robotsResult = await this.fetchSiteText(robotsUrl);
+        let robots;
+        if (robotsResult.state === 'present') {
+            robots = this.helpers.analyzeRobotsTxt(robotsResult.text, robotsUrl);
+        } else if (robotsResult.state === 'absent') {
+            robots = null;
+        } else {
+            robots = undefined;
+            result.limitations.push(`robots.txt check unavailable at ${robotsUrl}: ${robotsResult.message}`);
+        }
+
+        const candidates = [];
+        if (robots && robots.sitemapUrls && robots.sitemapUrls.length > 0) {
+            for (const declared of robots.sitemapUrls) {
+                try {
+                    candidates.push(new URL(declared, pageUrl).href);
+                } catch {
+                    // Ignore an unparseable declared URL; it is not evidence.
+                }
+            }
+        }
+        candidates.push(sitemapRelative, sitemapRoot);
+
+        let sitemap;
+        let sitemapUrl = sitemapRelative;
+        let sitemapUnknown = false;
+        for (const candidate of [...new Set(candidates)]) {
+            const siteResult = await this.fetchSiteText(candidate);
+            if (siteResult.state === 'present') {
+                sitemap = this.helpers.analyzeSitemapXml(siteResult.text, candidate);
+                sitemapUrl = candidate;
+                break;
+            }
+            if (siteResult.state === 'unknown') sitemapUnknown = true;
+        }
+
+        if (!sitemap) {
+            if (sitemapUnknown) {
+                result.limitations.push(`sitemap.xml check unavailable at ${[...new Set(candidates)].join(', ')}`);
+                sitemap = undefined;
+            } else if (robots && robots.hasSitemap) {
+                result.limitations.push('robots.txt references a sitemap, but none of the checked sitemap URLs were readable');
+                sitemap = undefined;
+            } else {
+                sitemap = null;
+            }
+        }
+
+        const findings = this.helpers.siteFileFindings({ robots, sitemap }, pageUrl, {
+            robotsUrl,
+            sitemapUrl
+        });
+        result.findings.push(...findings);
+        result.site_files = {
+            robots: {
+                url: robotsUrl,
+                state: robotsResult.state,
+                disallow_all: Boolean(robots?.disallowAll),
+                has_sitemap: Boolean(robots?.hasSitemap)
+            },
+            sitemap: {
+                url: sitemapUrl,
+                state: sitemap ? 'present' : (sitemap === null ? 'absent' : 'unknown'),
+                url_count: sitemap?.urlCount ?? null,
+                valid: sitemap?.valid ?? null
+            },
+            checked_at: new Date().toISOString(),
+            finding_count: findings.length
+        };
+    }
+
+    /**
      * Check SEO/AEO metadata and favicon signals for a GitHub Pages site.
      * This is a metadata inspection, not a ranking or conformance claim.
      */
@@ -187,6 +303,8 @@ class GitHubAnalyzer {
 
         const pageUrl = this.getPagesUrl(owner, repo, repoData);
         if (!pageUrl) return;
+
+        await this.checkSiteFiles(pageUrl, result);
 
         try {
             const html = await this.fetchPageHtml(pageUrl);
