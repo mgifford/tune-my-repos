@@ -3,7 +3,7 @@
 # NOTE: This file is for documentation/reference only.
 # The actual configuration used by the application is priorities.json
 #
-# Lower priority number = shown first in the top 3 findings
+# Lower priority number = shown first in the top findings
 # Findings not listed here will be sorted by severity (critical > important > recommended > optional)
 
 priorities:
@@ -28,7 +28,7 @@ priorities:
   - title: "Missing SECURITY.md"
     priority: 5
     reason: "Vulnerability reporting process, but may be inherited from org"
-    optional_top_3: true  # Can be excluded from top 3 if inherited
+    optional_top_3: true  # Can be excluded from the top findings if inherited
   
   # Testing and CI
   - title: "Missing unit tests"
@@ -47,24 +47,34 @@ priorities:
   - title: "Missing repository topics"
     priority: 9
     reason: "Improves searchability"
-  
-  - title: "Stale README"
+
+  # Transparency files (kept visible even when the list is collapsed)
+  - title: "Missing ACCESSIBILITY.md"
     priority: 10
-    reason: "Outdated docs can mislead users"
+    reason: "Accessibility transparency and evidence for the detected technology"
+
+  - title: "Missing SUSTAINABILITY.md"
+    priority: 11
+    reason: "Makes resource trade-offs and environmental claims explicit"
   
   # Nice to have
-  - title: "Missing CHANGELOG.md"
-    priority: 11
+  - title: "Missing CHANGELOG.txt"
+    priority: 12
     reason: "Version history tracking"
   
   - title: "Missing repository website"
-    priority: 12
+    priority: 13
     reason: "Additional project info"
+
+  - title: "Stale README"
+    priority: 14
+    reason: "Outdated docs can mislead users"
 
 # Configuration options
 options:
-  # Number of findings to show prominently before the collapsible section
-  top_findings_count: 3
+  # Number of findings to show prominently before the collapsible section.
+  # Five keeps ACCESSIBILITY.md and SUSTAINABILITY.md above the fold.
+  top_findings_count: 5
   
   # Whether to exclude findings marked as optional_top_3 when they are inherited
   respect_optional_flag: true
