@@ -7,10 +7,10 @@
     --text: #24292f;
     --text-secondary: #57606a;
     --error: #cf222e;
-    --warning: #bf8700;
+    --warning: #7a4f00;
     --success: #1a7f37;
     --critical: #cf222e;
-    --important: #bf8700;
+    --important: #7a4f00;
     --recommended: #0969da;
     --optional: #6e7781;
     --spacing: 16px;
@@ -261,6 +261,32 @@ button:disabled {
 .export-buttons {
     display: flex;
     gap: calc(var(--spacing) / 2);
+}
+
+.results-controls {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) / 2);
+    font-size: 0.9rem;
+}
+
+.results-controls label {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.results-controls select {
+    padding: calc(var(--spacing) / 3) var(--spacing);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+
+.results-controls select:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 .summary-card {
@@ -602,6 +628,29 @@ footer a:hover {
     gap: calc(var(--spacing) / 2);
 }
 
+.finding-why {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.repo-community {
+    margin: 0 0 var(--spacing);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.template-links {
+    margin: 0 0 var(--spacing);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.template-links a {
+    color: var(--link);
+}
+
 /* Action buttons - prominent, call-to-action style */
 .action-btn {
     display: inline-block;
@@ -703,6 +752,25 @@ footer a:hover {
     .error-section {
         background: #2d0e0e;
         border-color: #6e2c2c;
+    }
+
+    /* The light-mode maturity colours are too dark on the dark background. */
+    .maturity-high,
+    .no-issues {
+        color: #3fb950;
+    }
+
+    .maturity-low {
+        color: #ff7b72;
+    }
+
+    .maturity-medium {
+        color: #d29922;
+    }
+
+    /* Use the dark-mode link token instead of the light primary blue. */
+    .findings-summary-toggle {
+        color: var(--link);
     }
 }
 .visually-hidden {

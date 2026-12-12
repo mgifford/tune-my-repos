@@ -9,6 +9,7 @@ const GITHUB_RATE_LIMITS = {
 };
 
 let allResults = [];
+let currentSort = 'updated';
 let analysisStats = {
     succeeded: 0,
     failed: 0,
@@ -157,6 +158,7 @@ const infoMessage = document.getElementById('infoMessage');
 const errorSection = document.getElementById('errorSection');
 const errorMessage = document.getElementById('errorMessage');
 const resultsSection = document.getElementById('resultsSection');
+const sortOrderSelect = document.getElementById('sortOrder');
 const exportJsonBtn = document.getElementById('exportJson');
 const exportMarkdownBtn = document.getElementById('exportMarkdown');
 const exportCsvBtn = document.getElementById('exportCsv');
@@ -262,6 +264,14 @@ exportJsonBtn.addEventListener('click', exportAsJSON);
 exportMarkdownBtn.addEventListener('click', exportAsMarkdown);
 exportCsvBtn.addEventListener('click', exportAsCSV);
 loadMoreBtn.addEventListener('click', handleLoadMore);
+if (sortOrderSelect) {
+    sortOrderSelect.addEventListener('change', () => {
+        currentSort = sortOrderSelect.value;
+        if (allResults.length > 0) {
+            displayResults(allResults);
+        }
+    });
+}
 targetInput.addEventListener('input', updateURL);
 clearCacheBtn.addEventListener('click', () => {
     const removed = (repoCache ? repoCache.clear() : 0) + (window.analysisCache ? (window.analysisCache.clearAll() || 0) : 0);
@@ -361,7 +371,7 @@ async function handleAnalyze(e) {
             const result = await analyzer.analyzeRepository(owner, repo, (status) => {
                 debugLog('Progress:', status);
                 progressText.textContent = status;
-            });
+            }, { includeContributors: true });
             debugLog('Repository analysis complete', result);
             allResults = [result];
             
@@ -687,17 +697,47 @@ function displayOverallStats(results) {
     document.getElementById('totalImportant').textContent = totalImportant;
 }
 
+function createFindingItem(finding, result) {
+    const findingItem = document.createElement('div');
+    findingItem.className = 'finding-item';
+
+    const findingText = document.createElement('div');
+    findingText.className = 'finding-text';
+    const title = document.createElement('strong');
+    title.textContent = finding.title;
+    findingText.appendChild(title);
+    findingText.appendChild(document.createTextNode(`: ${finding.recommendation}`));
+    findingItem.appendChild(findingText);
+
+    if (finding.why_it_matters) {
+        const why = document.createElement('p');
+        why.className = 'finding-why';
+        why.textContent = `Why this matters: ${finding.why_it_matters}`;
+        findingItem.appendChild(why);
+    }
+
+    const actionLink = getActionLink(finding, result.repository, result);
+    if (actionLink) {
+        const actionDiv = document.createElement('div');
+        actionDiv.className = 'finding-action';
+        actionDiv.innerHTML = actionLink;
+        findingItem.appendChild(actionDiv);
+    }
+
+    return findingItem;
+}
+
 function createRepoCard(result) {
     const card = document.createElement('div');
     card.className = 'repo-result-card';
-    
+
     const header = document.createElement('div');
     header.className = 'repo-header';
-    
+
     const maturityClass = `maturity-${result.maturity_level}`;
     const criticalCount = result.findings.filter(f => f.severity === 'critical').length;
     const importantCount = result.findings.filter(f => f.severity === 'important').length;
-    
+
     header.innerHTML = `
         <h3>
             <a href="https://github.com/${result.repository}" target="_blank" rel="noopener">${result.repository}</a>
@@ -709,80 +749,78 @@ function createRepoCard(result) {
             ${importantCount > 0 ? `<span class="badge badge-important">${importantCount} important</span>` : ''}
         </div>
     `;
-    
+
     card.appendChild(header);
-    
+
+    // Adoption context is deliberately separate from maturity. Stars and
+    // forks are not a quality score; the contributor count is fetched only
+    // for a single-repository analysis.
+    const communityLine = window.AnalyzerHelpers?.formatCommunity
+        ? window.AnalyzerHelpers.formatCommunity(result.community)
+        : '';
+    if (communityLine) {
+        const community = document.createElement('p');
+        community.className = 'repo-community';
+        community.textContent = communityLine;
+        card.appendChild(community);
+    }
+
+    // Keep the optional templates visible even when their findings are in the
+    // collapsed section. The template link should not depend on finding order.
+    const missingTitles = new Set(result.findings.map(f => f.title));
+    const templates = [];
+    if (missingTitles.has('Missing ACCESSIBILITY.md')) {
+        templates.push({ label: 'ACCESSIBILITY.md', url: 'https://github.com/mgifford/ACCESSIBILITY.md' });
+    }
+    if (missingTitles.has('Missing SUSTAINABILITY.md')) {
+        templates.push({ label: 'SUSTAINABILITY.md', url: 'https://github.com/mgifford/SUSTAINABILITY.md' });
+    }
+    if (templates.length > 0) {
+        const templateLine = document.createElement('p');
+        templateLine.className = 'template-links';
+        templateLine.appendChild(document.createTextNode('Optional templates for missing files: '));
+        templates.forEach((template, index) => {
+            if (index > 0) templateLine.appendChild(document.createTextNode(' · '));
+            const link = document.createElement('a');
+            link.href = template.url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = template.label;
+            templateLine.appendChild(link);
+        });
+        card.appendChild(templateLine);
+    }
+
     // Show top findings and collapsible details
     if (result.findings.length > 0) {
-        // Sort findings based on priority configuration
         const sortedFindings = sortFindings(result.findings);
-        
-        // Determine how many top findings to show
-        const topCount = prioritiesConfig?.options?.top_findings_count || 3;
+        const topCount = prioritiesConfig?.options?.top_findings_count || 5;
         const topFindings = sortedFindings.slice(0, topCount);
         const findingsList = document.createElement('div');
         findingsList.className = 'findings-summary';
-        
+
         topFindings.forEach(finding => {
-            const findingItem = document.createElement('div');
-            findingItem.className = 'finding-item';
-            
-            const findingText = document.createElement('div');
-            findingText.className = 'finding-text';
-            findingText.innerHTML = `<strong>${finding.title}</strong>: ${finding.recommendation}`;
-            
-            const actionLink = getActionLink(finding, result.repository);
-            
-            findingItem.appendChild(findingText);
-            
-            if (actionLink) {
-                const actionDiv = document.createElement('div');
-                actionDiv.className = 'finding-action';
-                actionDiv.innerHTML = actionLink;
-                findingItem.appendChild(actionDiv);
-            }
-            
-            findingsList.appendChild(findingItem);
+            findingsList.appendChild(createFindingItem(finding, result));
         });
-        
+
         card.appendChild(findingsList);
-        
-        // Show collapsible details for additional findings
+
         if (sortedFindings.length > topCount) {
             const details = document.createElement('details');
             details.className = 'findings-details';
-            
+
             const remainingCount = sortedFindings.length - topCount;
             const summary = document.createElement('summary');
             summary.className = 'findings-summary-toggle';
             summary.textContent = `View ${remainingCount} more issue${remainingCount !== 1 ? 's' : ''}`;
             details.appendChild(summary);
-            
+
             const additionalFindings = document.createElement('div');
             additionalFindings.className = 'findings-summary additional-findings';
-            
             sortedFindings.slice(topCount).forEach(finding => {
-                const findingItem = document.createElement('div');
-                findingItem.className = 'finding-item';
-                
-                const findingText = document.createElement('div');
-                findingText.className = 'finding-text';
-                findingText.innerHTML = `<strong>${finding.title}</strong>: ${finding.recommendation}`;
-                
-                const actionLink = getActionLink(finding, result.repository);
-                
-                findingItem.appendChild(findingText);
-                
-                if (actionLink) {
-                    const actionDiv = document.createElement('div');
-                    actionDiv.className = 'finding-action';
-                    actionDiv.innerHTML = actionLink;
-                    findingItem.appendChild(actionDiv);
-                }
-                
-                additionalFindings.appendChild(findingItem);
+                additionalFindings.appendChild(createFindingItem(finding, result));
             });
-            
+
             details.appendChild(additionalFindings);
             card.appendChild(details);
         }
@@ -792,7 +830,7 @@ function createRepoCard(result) {
         noIssues.textContent = '✅ No issues found';
         card.appendChild(noIssues);
     }
-    
+
     return card;
 }
 
@@ -889,54 +927,90 @@ function hideCacheStatus() {
 }
 
 function displayResults(results) {
+    if (!results || results.length === 0) {
+        showError('No results to display. This could mean: (1) All repositories were skipped as forks, (2) No repositories were found, or (3) All analyses failed. Check the browser console for details.');
+        return;
+    }
+
+    const sorted = window.AnalyzerHelpers?.sortResults
+        ? window.AnalyzerHelpers.sortResults(results, currentSort)
+        : results;
+
     resultsSection.classList.remove('hidden');
+    errorSection.classList.add('hidden');
     const container = document.getElementById('resultsContainer');
     container.innerHTML = '';
-    
+
     // Show overall stats if multiple repos
-    if (results.length > 1) {
-        displayOverallStats(results);
+    if (sorted.length > 1) {
+        displayOverallStats(sorted);
     } else {
         document.getElementById('summaryStats').classList.add('hidden');
     }
-    
-    results.forEach(result => {
+
+    sorted.forEach(result => {
         container.appendChild(createRepoCard(result));
     });
 }
 
-function getActionLink(finding, repoUrl) {
+const GITHUB_MARKDOWN_INSTRUCTION = window.AnalyzerHelpers?.GITHUB_MARKDOWN_INSTRUCTION ||
+    'Output GitHub Flavored Markdown (GFM): one level-1 heading, Markdown headings, links, lists, tables, and fenced code blocks only for literal code. Do not wrap the entire answer in a code fence. Return only the finished file content.';
+
+function withGitHubMarkdown(prompt) {
+    return `${prompt}\n\nFormat requirements: ${GITHUB_MARKDOWN_INSTRUCTION}`;
+}
+
+function promptButton(prompt, label) {
+    // The handler is inline for now, so escape backslashes, quotes, and newlines.
+    const escaped = String(prompt)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r?\n/g, '\\n');
+    return `<button class="action-btn" type="button" onclick="copyToClipboard('${escaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for ${label}</span></button>`;
+}
+
+function getActionLink(finding, repoUrl, result = null) {
     const [owner, repo] = repoUrl.split('/');
-    
+    const branch = encodeURIComponent(result?.default_branch || 'main');
+    const createFile = (filename, label, icon = '📝') =>
+        `<a href="https://github.com/${owner}/${repo}/new/${branch}?filename=${filename}" target="_blank" class="action-btn" rel="noopener">${icon} Create ${label}</a>`;
+
     switch(finding.title) {
         case 'Missing LICENSE':
-            return `<a href="https://github.com/${owner}/${repo}/community/license/new?branch=main" target="_blank" class="action-btn" rel="noopener">📄 Add License</a> (GitHub makes this easy)`;
-        
-        case 'Missing CODE_OF_CONDUCT.md':
-            const cocPrompt = `Create a CODE_OF_CONDUCT.md file for ${repoUrl} using the Contributor Covenant template. Ensure it is written in valid Markdown. Include:
+            return `<a href="https://github.com/${owner}/${repo}/community/license/new?branch=${branch}" target="_blank" class="action-btn" rel="noopener">📄 Add License</a> (GitHub makes this easy)`;
+
+        case 'Missing CODE_OF_CONDUCT.md': {
+            const cocPrompt = withGitHubMarkdown(`Create a CODE_OF_CONDUCT.md file for ${repoUrl} using the Contributor Covenant template. Include:
 - A welcoming and inclusive statement
 - Standards for behavior (Be Respectful, Be Professional, Be Considerate)
 - Examples of unacceptable behavior
 - Responsibilities of maintainers
 - Scope of application (project spaces and public spaces when representing the project)
 - Enforcement process and consequences
-- Contact information for reporting issues
+- How to report concerns. Use the project's documented contact method, or state that reports go to the maintainers through GitHub when no private channel exists. Do not invent an email address.
 
-Base it on the Contributor Covenant 2.1: https://www.contributor-covenant.org/version/2/1/code_of_conduct/`;
-            const cocPromptEscaped = cocPrompt.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+Base it on the Contributor Covenant 2.1: https://www.contributor-covenant.org/version/2/1/code_of_conduct/`);
             return `
                 <a href="https://www.contributor-covenant.org/version/2/1/code_of_conduct/" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">CODE_OF_CONDUCT.md</span> Guide</a>
-                <button class="action-btn" onclick="copyToClipboard('${cocPromptEscaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for CODE_OF_CONDUCT.md</span></button> <a href="https://github.com/${owner}/${repo}/new/main?filename=CODE_OF_CONDUCT.md" target="_blank" class="action-btn" rel="noopener">📝 Create CODE_OF_CONDUCT.md</a>
+                ${promptButton(cocPrompt, 'CODE_OF_CONDUCT.md')} ${createFile('CODE_OF_CONDUCT.md', 'CODE_OF_CONDUCT.md')}
             `;
-        
-        case 'Missing SECURITY.md':
-            const securityPrompt = `Create a SECURITY.md file for ${repoUrl} that includes:\n- Supported versions\n- How to report vulnerabilities\n- Security update process\n- Contact information`;
-            const securityPromptEscaped = securityPrompt.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+        }
+
+        case 'Missing SECURITY.md': {
+            const securityPrompt = withGitHubMarkdown(`Create a SECURITY.md file for ${repoUrl} that includes:
+- Supported versions, or state clearly that the project has no versioned releases and is continuously deployed from the default branch
+- How to report vulnerabilities privately through GitHub's private vulnerability reporting (Security tab)
+- What to include in a report and what never to include (credentials, tokens, private data)
+- The security update process and disclosure expectations
+- Scope: browser-side code, GitHub Actions workflows, and local token handling
+
+Do not invent an email address. If the project publishes a security email, include it; otherwise state that GitHub private vulnerability reporting is the supported channel.`);
             return `<a href="https://docs.github.com/en/code-security/getting-started/adding-a-security-policy-to-your-repository" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">SECURITY.md</span> Guide</a>
-                    <button class="action-btn" onclick="copyToClipboard('${securityPromptEscaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for SECURITY.md</span></button> <a href="https://github.com/${owner}/${repo}/new/main?filename=SECURITY.md" target="_blank" class="action-btn" rel="noopener">📝 Create SECURITY.md</a>`;
-        
-        case 'Missing CONTRIBUTING.md':
-            const contributingPrompt = `Create a comprehensive CONTRIBUTING.md file for the ${repoUrl} repository. Ensure it is written in valid Markdown. It should includes:
+                    ${promptButton(securityPrompt, 'SECURITY.md')} ${createFile('SECURITY.md', 'SECURITY.md')}`;
+        }
+
+        case 'Missing CONTRIBUTING.md': {
+            const contributingPrompt = withGitHubMarkdown(`Create a comprehensive CONTRIBUTING.md file for the ${repoUrl} repository. It should include:
 - How to set up the development environment
 - Coding standards and style guidelines
 - How to submit changes (pull request process)
@@ -945,40 +1019,66 @@ Base it on the Contributor Covenant 2.1: https://www.contributor-covenant.org/ve
 - Code review process
 - Community guidelines and communication channels
 
-Tailor the content to match the project type and tech stack. Make it welcoming and clear for new contributors. It should clearly welcome people with disabilities as valuable contributors. It should be inspired by https://gitlab.com/tgdp/templates/-/blob/main/CONTRIBUTING.md `;
-            const contributingPromptEscaped = contributingPrompt.replace(/'/g, "\\'").replace(/\n/g, '\\n');
-            return `<a href="https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">CONTRIBUTING.md</span> Guide</a> 
-            <button class="action-btn" onclick="copyToClipboard('${contributingPromptEscaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for CONTRIBUTING.md</span></button><a href="https://github.com/${owner}/${repo}/new/main?filename=CONTRIBUTING.md" target="_blank" class="action-btn" rel="noopener">📖 Create CONTRIBUTING.md</a>`;
-        
-        case 'Missing README':
-            const readmePrompt = `Create a comprehensive README.md file for the ${repoUrl} repository. Ensure it is written in valid Markdown. It should include:
+Tailor the content to match the project type and tech stack. Make it welcoming and clear for new contributors. It should clearly welcome people with disabilities as valuable contributors. It should be inspired by https://gitlab.com/tgdp/templates/-/blob/main/CONTRIBUTING.md`);
+            return `<a href="https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">CONTRIBUTING.md</span> Guide</a>
+            ${promptButton(contributingPrompt, 'CONTRIBUTING.md')}${createFile('CONTRIBUTING.md', 'CONTRIBUTING.md', '📖')}`;
+        }
+
+        case 'Missing README': {
+            const readmePrompt = withGitHubMarkdown(`Create a comprehensive README.md file for the ${repoUrl} repository. It should include:
 - What the project does
 - How to get started installing this project
 - How to get involved
 
-Tailor the content to match the project type and tech stack. Make it welcoming and clear. It should be inspired by https://github.com/banesullivan/README`;
-            const readmePromptEscaped = readmePrompt.replace(/'/g, "\\'").replace(/\n/g, '\\n');
-            return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">README</span> Guide</a> 
-            <button class="action-btn" onclick="copyToClipboard('${readmePromptEscaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for README</span></button> <a href="https://github.com/${owner}/${repo}/new/main?filename=README.md" target="_blank" class="action-btn" rel="noopener">📖 Create README.md</a>`;
-        
+Tailor the content to match the project type and tech stack. Make it welcoming and clear. It should be inspired by https://github.com/banesullivan/README`);
+            return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">README</span> Guide</a>
+            ${promptButton(readmePrompt, 'README')} ${createFile('README.md', 'README.md', '📖')}`;
+        }
+
         case 'Missing repository description':
             return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics#about-topics" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">About section</span> Guide</a> <a href="https://github.com/${owner}/${repo}/settings" target="_blank" class="action-btn" rel="noopener">⚙️ Edit About Section</a>`;
-        
+
         case 'Missing repository website':
             return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">About section</span> Guide</a> <a href="https://github.com/${owner}/${repo}/settings" target="_blank" class="action-btn" rel="noopener">⚙️ Edit About Section</a>`;
-        
+
         case 'Missing repository topics':
             return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">repository topics</span> Guide</a> <a href="https://github.com/${owner}/${repo}" target="_blank" class="action-btn" rel="noopener">🏷️ Add Topics</a>`;
-        
-        case 'Missing CHANGELOG.md':
-            return `<a href="https://github.com/${owner}/${repo}/new/main?filename=CHANGELOG.txt" target="_blank" class="action-btn" rel="noopener">📋 Create CHANGELOG.txt</a>`;
-        
-        case 'Missing ACCESSIBILITY.md':
-            return `<a href="https://github.com/mgifford/ACCESSIBILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View ACCESSIBILITY.md Template</a> <a href="https://github.com/${owner}/${repo}/new/main?filename=ACCESSIBILITY.md" target="_blank" class="action-btn" rel="noopener">📝 Create ACCESSIBILITY.md</a>`;
-        
-        case 'Missing SUSTAINABILITY.md':
-            return `<a href="https://github.com/mgifford/SUSTAINABILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View SUSTAINABILITY.md Template</a> <a href="https://github.com/${owner}/${repo}/new/main?filename=SUSTAINABILITY.md" target="_blank" class="action-btn" rel="noopener">📝 Create SUSTAINABILITY.md</a>`;
-        
+
+        case 'Missing CHANGELOG.txt':
+        case 'Missing CHANGELOG.md': {
+            const changelogPrompt = withGitHubMarkdown(`Create a CHANGELOG.txt file for ${repoUrl}. Use a simple, scannable structure with a title section and dated entries.
+Group changes under Added, Changed, Deprecated, Removed, Fixed, and Security.
+Use the real version numbers, dates, and changes from the repository history. Do not invent releases or dates; if the history is unavailable, write "Unreleased" and list the known changes.`);
+            return `${promptButton(changelogPrompt, 'CHANGELOG.txt')} ${createFile('CHANGELOG.txt', 'CHANGELOG.txt', '📋')}`;
+        }
+
+        case 'Missing ACCESSIBILITY.md': {
+            const context = finding.accessibility_context || {};
+            const stack = (context.stack || []).join(', ') || 'technology not detected';
+            const infrastructure = (context.infrastructure || []).join(', ') || 'hosting and CI not detected';
+            const guidance = (context.guidance || []).join(' ');
+            const accessibilityPrompt = withGitHubMarkdown(`Create an ACCESSIBILITY.md file for ${repoUrl}. This repository is detected as: ${context.applicability || 'unknown'}.
+Detected technology: ${stack}.
+Detected infrastructure: ${infrastructure}.
+Cover the following, adapted to that technology:
+${guidance || 'State whether the repository has a user-facing UI, record the WCAG 2.2 AA target, and list the checks performed.'}
+
+Record the conformance status as target, partial, or unknown. Do not claim conformance that was not tested.`);
+            return `<a href="https://github.com/mgifford/ACCESSIBILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View ACCESSIBILITY.md Template</a> ${promptButton(accessibilityPrompt, 'ACCESSIBILITY.md')} ${createFile('ACCESSIBILITY.md', 'ACCESSIBILITY.md')}`;
+        }
+
+        case 'Missing SUSTAINABILITY.md': {
+            const sustainabilityPrompt = withGitHubMarkdown(`Create a SUSTAINABILITY.md file for ${repoUrl}. It should:
+- State the scope and ownership of sustainability decisions
+- Separate local process energy, remote inference energy, GitHub Actions runtime, and GitHub API request counts
+- Say that missing data is not zero and that a partial estimate is not a total
+- Keep claims evidence-based and avoid a single, unsupported sustainability score
+- Include a short pull-request checklist for new dependencies, external scripts, and AI usage
+
+Do not invent measurements, environmental claims, or coefficients.`);
+            return `<a href="https://github.com/mgifford/SUSTAINABILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View SUSTAINABILITY.md Template</a> ${promptButton(sustainabilityPrompt, 'SUSTAINABILITY.md')} ${createFile('SUSTAINABILITY.md', 'SUSTAINABILITY.md')}`;
+        }
+
         default:
             return null;
     }
@@ -986,34 +1086,10 @@ Tailor the content to match the project type and tech stack. Make it welcoming a
 
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
-        showInfo('Prompt copied to clipboard! Paste it into your AI assistant.');
+        showInfo('Prompt copied to clipboard! Paste it into your AI assistant. It asks for GitHub Flavored Markdown.');
     }).catch(err => {
         console.error('Failed to copy:', err);
     });
-}
-
-function displayResults(results) {
-    if (!results || results.length === 0) {
-        showError('No results to display. This could mean: (1) All repositories were skipped as forks, (2) No repositories were found, or (3) All analyses failed. Check the browser console for details.');
-        return;
-    }
-    
-    // Show overall stats for batch mode
-    if (results.length > 1) {
-        displayOverallStats(results);
-    }
-    
-    // Display individual repo results
-    const container = document.getElementById('resultsContainer');
-    container.innerHTML = '';
-    
-    results.forEach(result => {
-        const repoCard = createRepoCard(result);
-        container.appendChild(repoCard);
-    });
-    
-    errorSection.classList.add('hidden');
-    resultsSection.classList.remove('hidden');
 }
 
 function displayFindings(findings) {
@@ -1083,11 +1159,17 @@ function createFindingCard(finding) {
     
     const description = document.createElement('div');
     description.className = 'finding-description';
-    description.innerHTML = `<strong>Impact:</strong> ${finding.description}`;
-    
+    const whyLabel = document.createElement('strong');
+    whyLabel.textContent = 'Why this matters:';
+    description.appendChild(whyLabel);
+    description.appendChild(document.createTextNode(` ${finding.why_it_matters || finding.description}`));
+
     const recommendation = document.createElement('div');
     recommendation.className = 'finding-recommendation';
-    recommendation.innerHTML = `<strong>Recommended action:</strong> ${finding.recommendation}`;
+    const actionLabel = document.createElement('strong');
+    actionLabel.textContent = 'Recommended action:';
+    recommendation.appendChild(actionLabel);
+    recommendation.appendChild(document.createTextNode(` ${finding.recommendation}`));
     
     card.appendChild(title);
     card.appendChild(meta);
@@ -1172,12 +1254,31 @@ function exportAsMarkdown() {
         md += `## ${result.repository}\n\n`;
         md += `- **Classification:** ${result.classification}\n`;
         md += `- **Maturity:** ${result.maturity_level}\n`;
-        md += `- **Fork:** ${result.is_fork}\n\n`;
+        md += `- **Fork:** ${result.is_fork}\n`;
+        if (result.community) {
+            const communityLine = window.AnalyzerHelpers?.formatCommunity
+                ? window.AnalyzerHelpers.formatCommunity(result.community)
+                : '';
+            if (communityLine) md += `- **Community:** ${communityLine}\n`;
+        }
+        md += `\n`;
         
+        if (result.limitations && result.limitations.length > 0) {
+            md += `**Limitations:**\n\n`;
+            result.limitations.forEach(item => { md += `- ${item}\n`; });
+            md += `\n`;
+        }
+
         if (result.findings.length > 0) {
             md += `### Issues (${result.findings.length})\n\n`;
             result.findings.forEach(f => {
                 md += `- **${f.title}** (${f.severity}): ${f.recommendation}\n`;
+                if (f.why_it_matters) {
+                    md += `  - **Why this matters:** ${f.why_it_matters}\n`;
+                }
+                if (Array.isArray(f.suggested_topics) && f.suggested_topics.length > 0) {
+                    md += `  - **Suggested topics:** ${f.suggested_topics.join(', ')}\n`;
+                }
             });
             md += `\n`;
         }

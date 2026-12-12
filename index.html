@@ -3,7 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="AI-powered repository analysis tool for open source and inner source best practices">
+    <meta name="description" content="Deterministic repository analysis tool for open source and inner source best practices">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#0969da">
+    <link rel="canonical" href="https://mgifford.github.io/tune-my-repos/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Tune My Repos - Repository Analysis Tool">
+    <meta property="og:description" content="Deterministic repository analysis against open source and inner source best practices.">
+    <meta property="og:url" content="https://mgifford.github.io/tune-my-repos/">
+    <meta property="og:site_name" content="Tune My Repos">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Tune My Repos",
+      "url": "https://mgifford.github.io/tune-my-repos/",
+      "description": "Deterministic repository analysis and maintenance dashboards for open source and inner source best practices.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "isAccessibleForFree": true,
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html"
+    }
+    </script>
     <title>Tune My Repos - Repository Analysis Tool</title>
     <link rel="stylesheet" href="styles.css">
     <script src="config.js"></script>
@@ -60,7 +83,7 @@
                         <input type="checkbox" id="forceRefresh">
                         Force refresh (ignore cache)
                     </label>
-                    <small>Results are kept in this browser for 24 hours per repository (sooner if the repository changes). Tick this to fetch everything fresh.</small>
+                    <small>Account scans keep each repository in this browser for 24 hours (sooner if it changes); single-repository results are kept for 1 hour. Tick this to fetch everything fresh.</small>
                     <button type="button" id="clearCacheBtn" class="secondary-btn">Clear cached results</button>
                     <span id="clearCacheStatus" class="cache-clear-status" role="status"></span>
                 </div>
@@ -100,6 +123,16 @@
         <section id="resultsSection" class="hidden">
             <div class="results-header">
                 <h2>Analysis Results</h2>
+                <div class="results-controls">
+                    <label for="sortOrder">Sort by</label>
+                    <select id="sortOrder">
+                        <option value="updated" selected>Last updated (newest first)</option>
+                        <option value="name">Name (A–Z)</option>
+                        <option value="maturity">Maturity (low first)</option>
+                        <option value="findings">Most findings</option>
+                        <option value="community">Community reach (contributors, stars, forks)</option>
+                    </select>
+                </div>
                 <div class="export-buttons">
                     <button id="exportJson" class="secondary-btn" title="Download complete analysis data">Export JSON</button>
                     <button id="exportMarkdown" class="secondary-btn" title="Download formatted report">Export Markdown</button>
@@ -147,6 +180,7 @@
     </footer>
 
     <script src="repo-cache.cjs"></script>
+    <script src="analyzer-helpers.js"></script>
     <script src="analyzer.js"></script>
     <script src="app.js"></script>
 </body>

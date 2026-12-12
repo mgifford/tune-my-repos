@@ -4,7 +4,7 @@ This document explains how to customize which findings are shown prominently for
 
 ## Overview
 
-By default, the tool shows the top 3 findings for each repository, with additional findings available in a collapsible "View more issues" section. You can customize:
+By default, the tool shows the top 5 findings for each repository, with additional findings available in a collapsible "View more issues" section. You can customize:
 
 1. **Which findings appear in the top section** - by setting priority numbers
 2. **How many findings to show** - by changing `top_findings_count`
@@ -31,7 +31,7 @@ The priority configuration is stored in **`priorities.json`** (or `priorities.ya
     }
   ],
   "options": {
-    "top_findings_count": 3,
+    "top_findings_count": 5,
     "respect_optional_flag": true,
     "sort_strategy": "priority"
   }
@@ -47,7 +47,7 @@ Each finding in the `priorities` array has:
 - **`title`** (required): Must match the exact finding title from the analyzer
 - **`priority`** (required): Lower number = higher priority (1 = shown first)
 - **`reason`** (optional): Explanation for this priority
-- **`optional_top_3`** (optional): If `true`, can be excluded from top 3 when inherited from org
+- **`optional_top_3`** (optional): If `true`, can be excluded from the top findings when inherited from org
 
 **Example:** To make SECURITY.md less prominent:
 
@@ -62,7 +62,7 @@ Each finding in the `priorities` array has:
 
 ### Options
 
-- **`top_findings_count`** (default: 3)  
+- **`top_findings_count`** (default: 5)
   Number of findings to show prominently before the collapsible section.
   
 - **`respect_optional_flag`** (default: true)  
@@ -76,7 +76,7 @@ Each finding in the `priorities` array has:
 
 ### Show More Top Findings
 
-Change `top_findings_count` to show 5 findings instead of 3:
+Change `top_findings_count` to show a different number of findings:
 
 ```json
 {
@@ -137,7 +137,7 @@ Common finding titles from the analyzer:
 - `Missing CONTRIBUTING.md`
 - `Missing CODE_OF_CONDUCT.md`
 - `Missing SECURITY.md`
-- `Missing CHANGELOG.md`
+- `Missing CHANGELOG.txt`
 - `Missing ACCESSIBILITY.md`
 - `Missing SUSTAINABILITY.md`
 - `Missing unit tests`
@@ -180,7 +180,7 @@ Delete `priorities.json` or set `sort_strategy` to `"severity"`.
 
 ## Example Workflow
 
-**User feedback:** "SECURITY.md shouldn't always be in the top 3 since we have it in our org-level `.github` repo."
+**User feedback:** "SECURITY.md shouldn't always be in the top findings since we have it in our org-level `.github` repo."
 
 **Solution:**
 
@@ -189,4 +189,4 @@ Delete `priorities.json` or set `sort_strategy` to `"severity"`.
 3. Either increase its priority number (e.g., from 5 to 10) or add `"optional_top_3": true`
 4. Commit and deploy
 
-The tool will now prioritize other findings over SECURITY.md for the top 3 spots.
+The tool will now prioritize other findings over SECURITY.md for the top findings.

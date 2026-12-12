@@ -1,0 +1,141 @@
+# Agent learnings
+
+Durable, evidence-based notes shared between agent sessions. This file is
+**not policy**; [AGENTS.md](../AGENTS.md) and explicit human instructions
+override it.
+
+## How this is shared
+
+`AGENTS.md` is re-read at the start of each session but is not a memory store.
+This file is the shared memory: agents read it at the start of a task and append
+verified lessons after a task. The commit is the handoff; chat history is not
+available to the next query.
+
+## Rules
+
+- Record only reusable, verified lessons: a working command, a failure mode, a
+  source of truth, or a correction.
+- Include date, scope, lesson, evidence, confidence, and a review-after date.
+- Do not store secrets, tokens, private repository names, prompts, transcripts,
+  personal data, or unverified guesses.
+- Re-verify older entries before relying on them. Delete or correct entries that
+  are wrong.
+- Keep entries short. Link to the evidence instead of copying it.
+- Do not treat a learning as a recommendation without the context in `AGENTS.md`.
+
+## Entry format
+
+```text
+### YYYY-MM-DD — short title
+- Scope:
+- Lesson:
+- Evidence:
+- Confidence: high | medium | low
+- Review after: YYYY-MM-DD
+- Status: current | superseded | wrong
+```
+
+## Entries
+
+### 2026-12-11 — GitHub Pages allows browser metadata fetches
+- Scope: `analyzer.js`, SEO/AEO checks.
+- Lesson: GitHub Pages responses include `access-control-allow-origin: *`, so
+  the deployed HTML can be fetched from the browser for head-metadata checks.
+  A failed fetch is unknown, not evidence that the tags are missing. The checks
+  inspect metadata only; they do not rank, crawl, or prove AEO.
+- Evidence: `curl -H "Origin: http://localhost:8765"` to the live site returned
+  `access-control-allow-origin: *`; `analyzePageMetadata` in
+  `analyzer-helpers.js`; unit tests cover good, thin, noindex, and invalid
+  JSON-LD pages.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
+
+### 2026-12-11 — SVG favicon needs a raster fallback
+- Scope: `index.html`, `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`.
+- Lesson: A single SVG favicon works in current browsers, but a 32px PNG
+  fallback and a 180px `apple-touch-icon` cover older/iOS surfaces. The tool
+  flags a missing icon, then a missing SVG when only a raster icon exists.
+- Evidence: head tags in `index.html`, `maintenance.html`, `resources.html`;
+  `seoAeoFindings` checks `hasIcon` and `hasSvgIcon`.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-11 — Adoption context is not maturity
+- Scope: community health, prioritization, OCC comparison.
+- Lesson: stars, forks, watchers, and downloads are adoption context. They may
+  inform a triage order but must not be folded into maturity or a health score.
+  OCC's Community Health v2 methodology gives adoption context 0% weight for
+  this reason.
+- Evidence: `docs/software/community-health-methodology-v2.md` and
+  `docs/software/community-health-v2-scoring.md` in
+  [mgifford/occ](https://github.com/mgifford/occ); our `analyzer-helpers.js`
+  `sortResults(..., 'community')` uses a transparent lexicographic order.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-11 — Contributor count costs one API request
+- Scope: `analyzer.js`, community signals.
+- Lesson: `/repos/{owner}/{repo}/contributors?per_page=1&anon=1` exposes a
+  `Link` header with `rel="last"`; its page number is the contributor count.
+  One request is acceptable for a single-repository analysis, not for every
+  repository in an account scan. Batch mode uses stars, forks, and watchers.
+- Evidence: `analyzer.js` `fetchContributorCount`; `test/analyzer.test.js`
+  covers the Link header, the no-Link fallback, and a failed request (unknown,
+  not zero).
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
+
+### 2026-12-11 — README keywords come from raw.githubusercontent.com
+- Scope: topic suggestions.
+- Lesson: `raw.githubusercontent.com` supports CORS for a plain `text/plain`
+  fetch and does not spend GitHub API quota. It is suitable for public README
+  keyword extraction; private repositories fall back to the generic
+  recommendation.
+- Evidence: response headers on a raw README request include
+  `access-control-allow-origin: *`; implementation in `analyzer.js`
+  `fetchReadmeText`.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
+
+### 2026-12-11 — Results-view contrast was failing
+- Scope: accessibility, results UI.
+- Lesson: axe 4.10.2 found `.badge-important` at 2.91:1 and, in dark mode,
+  `.maturity-high` at 3.72:1 and the details summary at 3.64:1. The fixed tokens
+  and dark overrides now produce zero axe violations in light and dark on the
+  local results view.
+- Evidence: axe runs on `index.html` with rendered result cards; `styles.css`
+  tokens and dark-mode overrides; `test/analyzer-helpers.test.js` covers sorting,
+  not axe.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
+
+### 2026-12-11 — Local token configuration is still not wired
+- Scope: `config.js`, `env-loader.js`, `app.js`.
+- Lesson: `config.js` declares `const CONFIG`, but `getGitHubToken()` reads
+  `window.CONFIG`, which is undefined for a top-level `const`. A token placed in
+  `config.js` is ignored, and `.env` loading also fails when `config.js` exists.
+  This was reported in the review but not fixed in the recommendation/UI change.
+- Evidence: browser evaluation showed `typeof CONFIG === "object"` and
+  `window.CONFIG === "undefined"`; `getGitHubToken()` returned `""` after
+  setting `CONFIG.GITHUB_TOKEN`.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current (open bug)
+
+### 2026-12-11 — OCC has no AGENTS.md
+- Scope: mgifford/occ.
+- Lesson: OCC has no root or nested `AGENTS.md`; it uses dated handover files
+  under `docs/handover/`, a knowledge search/MCP surface, and attribution
+  records for learning and provenance. Those are not agent instructions and are
+  not automatically loaded by coding agents.
+- Evidence: `find` over a fresh clone found no `AGENTS.md`; raw
+  `AGENTS.md` returned 404; `docs/handover/` exists.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current

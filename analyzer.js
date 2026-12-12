@@ -6,6 +6,7 @@ class GitHubAnalyzer {
     constructor(token = null) {
         this.token = token;
         this.apiBase = 'https://api.github.com';
+        this.helpers = (typeof window !== 'undefined' && window.AnalyzerHelpers) || null;
         // Cache for organization .github repository checks
         this.orgGithubCache = new Map();
         
@@ -58,12 +59,179 @@ class GitHubAnalyzer {
                 error: errorMessage
             });
             
-            throw new Error(errorMessage);
+            const apiError = new Error(errorMessage);
+            apiError.status = response.status;
+            throw apiError;
         }
         
         const data = await response.json();
         this.debugLog('Response data received:', Object.keys(data).length, 'keys');
         return data;
+    }
+
+    /**
+     * Fetch the repository README as plain text without spending a GitHub
+     * API request. The raw host is used only for the README of the
+     * repository being analysed, and the text is treated as untrusted input:
+     * callers must not render it as HTML.
+     *
+     * @returns {Promise<string|null>} README text, or null when unavailable
+     */
+    async fetchReadmeText(owner, repo, branch, files) {
+        const readmePath = Array.from(files).find((path) =>
+            /^readme(\.(md|markdown|rst|txt))?$/i.test(path)
+        );
+        if (!readmePath) return null;
+
+        const encodedPath = readmePath.split('/').map(encodeURIComponent).join('/');
+        // Keep branch path separators as separators; encode only each segment.
+        const encodedBranch = String(branch || 'main').split('/').map(encodeURIComponent).join('/');
+        const url = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodedBranch}/${encodedPath}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+            this.debugLog('Fetching README for topic suggestions:', url);
+            const response = await fetch(url, {
+                signal: controller.signal,
+                headers: { 'Accept': 'text/plain' }
+            });
+            if (!response.ok) return null;
+            const contentType = response.headers?.get?.('content-type') || '';
+            if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) return null;
+            const text = await response.text();
+            // A handful of repositories have enormous READMEs. Keyword
+            // suggestions only need the beginning, and the cap keeps memory use
+            // predictable.
+            return text.slice(0, 200000);
+        } catch (error) {
+            this.debugLog('README fetch failed:', error.message);
+            throw error;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Adoption context from repository metadata. These values are displayed
+     * and used only for the community-reach sort; they must never be folded
+     * into the maturity level. OCC's v2 methodology reaches the same
+     * conclusion: stars, forks and downloads are context, not health.
+     */
+    buildCommunityContext(repoData = {}) {
+        const metric = (value) => (Number.isFinite(value) ? value : null);
+        return {
+            stars: metric(repoData.stargazers_count),
+            forks: metric(repoData.forks_count),
+            watchers: metric(repoData.subscribers_count),
+            contributors: null,
+            contributors_state: 'not-fetched',
+            observed_at: new Date().toISOString(),
+            note: 'Adoption context only; not a maturity or quality score.'
+        };
+    }
+
+    /**
+     * Resolve the deployed page URL for a GitHub Pages site. A custom-domain
+     * homepage wins; otherwise derive the standard github.io project or user
+     * site. Returns null when the repository is not known to use Pages.
+     */
+    getPagesUrl(owner, repo, repoData = {}) {
+        const homepage = String(repoData.homepage || '').trim();
+        if (homepage && /^https?:\/\//i.test(homepage) && !/^https?:\/\/(www\.)?github\.com\//i.test(homepage)) {
+            try {
+                const url = new URL(homepage);
+                if (!url.pathname.endsWith('/')) url.pathname = `${url.pathname}/`;
+                return url.href;
+            } catch {
+                return homepage.endsWith('/') ? homepage : `${homepage}/`;
+            }
+        }
+        if (!repoData.has_pages) return null;
+        const ownerName = String(owner).toLowerCase();
+        const repoName = String(repo).toLowerCase();
+        if (repoName === `${ownerName}.github.io`) return `https://${ownerName}.github.io/`;
+        return `https://${ownerName}.github.io/${repoName}/`;
+    }
+
+    /**
+     * Fetch the deployed page HTML for metadata checks. A failure is unknown,
+     * not an absent tag: the caller records a limitation instead of emitting
+     * missing-metadata findings.
+     */
+    async fetchPageHtml(pageUrl) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+            const response = await fetch(pageUrl, {
+                signal: controller.signal,
+                headers: { 'Accept': 'text/html' },
+                redirect: 'follow'
+            });
+            if (!response.ok) return null;
+            const contentType = response.headers?.get?.('content-type') || '';
+            if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) return null;
+            const text = await response.text();
+            return text.slice(0, 400000);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Check SEO/AEO metadata and favicon signals for a GitHub Pages site.
+     * This is a metadata inspection, not a ranking or conformance claim.
+     */
+    async checkPageDiscoverability(owner, repo, repoData, result) {
+        if (!repoData.has_pages) return;
+        if (!this.helpers) return;
+
+        const pageUrl = this.getPagesUrl(owner, repo, repoData);
+        if (!pageUrl) return;
+
+        try {
+            const html = await this.fetchPageHtml(pageUrl);
+            if (!html) {
+                result.limitations.push(`SEO/AEO checks skipped: ${pageUrl} did not return HTML`);
+                return;
+            }
+            const metadata = this.helpers.analyzePageMetadata(html, pageUrl);
+            const findings = this.helpers.seoAeoFindings(metadata, pageUrl);
+            result.findings.push(...findings);
+            result.page_checks = {
+                url: pageUrl,
+                checked_at: new Date().toISOString(),
+                has_svg_favicon: metadata.hasSvgIcon,
+                has_structured_data: metadata.jsonLdCount > 0,
+                finding_count: findings.length
+            };
+        } catch (error) {
+            // CORS, timeout, TLS, or a non-HTML response: unknown, not absent.
+            result.limitations.push(`SEO/AEO checks skipped for ${pageUrl}: ${error.message}`);
+        }
+    }
+
+    /**
+     * Count contributors with one API request. The Link header's last-page
+     * number is the participant count; when it is absent the list has one
+     * page and its length is the count. Returns null when the count is not
+     * available (for example a rate limit or an empty repository).
+     */
+    async fetchContributorCount(owner, repo) {
+        const headers = { 'Accept': 'application/vnd.github.v3+json' };
+        if (this.token) headers['Authorization'] = `token ${this.token}`;
+        const response = await fetch(
+            `${this.apiBase}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contributors?per_page=1&anon=1`,
+            { headers }
+        );
+        if (response.status === 204) return 0;
+        if (!response.ok) return null;
+        const link = response.headers.get('Link');
+        if (link) {
+            const match = link.match(/[?&]page=(\d+)>; rel="last"/);
+            if (match) return Number(match[1]);
+        }
+        const data = await response.json();
+        return Array.isArray(data) ? data.length : null;
     }
 
     /**
@@ -91,10 +259,17 @@ class GitHubAnalyzer {
             this.orgGithubCache.set(cacheKey, true);
             return true;
         } catch (error) {
-            // File doesn't exist or .github repo doesn't exist
-            this.debugLog(`Org file not found: ${cacheKey}`, error.message);
-            this.orgGithubCache.set(cacheKey, false);
-            return false;
+            if (error.status === 404) {
+                // A direct 404 means the file (or the organization .github
+                // repository) is absent.
+                this.debugLog(`Org file not found: ${cacheKey}`, error.message);
+                this.orgGithubCache.set(cacheKey, false);
+                return false;
+            }
+            // A rate limit, permission error, timeout, or server error means
+            // unknown. Do not cache it and do not turn it into a finding.
+            this.debugLog(`Org file check unavailable: ${cacheKey}`, error.message);
+            return null;
         }
     }
 
@@ -118,14 +293,18 @@ class GitHubAnalyzer {
             this.orgGithubCache.set(cacheKey, true);
             return true;
         } catch (error) {
-            // Either not an org, or no .github repo
-            this.debugLog(`Org does not have .github repo: ${owner}`, error.message);
-            this.orgGithubCache.set(cacheKey, false);
-            return false;
+            if (error.status === 404) {
+                // Either not an org, or no .github repo.
+                this.debugLog(`Org does not have .github repo: ${owner}`, error.message);
+                this.orgGithubCache.set(cacheKey, false);
+                return false;
+            }
+            this.debugLog(`Org .github check unavailable: ${owner}`, error.message);
+            return null;
         }
     }
 
-    async analyzeRepository(owner, repo, progressCallback = null) {
+    async analyzeRepository(owner, repo, progressCallback = null, options = {}) {
         this.debugLog(`=== Starting analysis for ${owner}/${repo} ===`);
         
         const result = {
@@ -155,6 +334,10 @@ class GitHubAnalyzer {
             
             if (progressCallback) progressCallback('Analyzing fork status...');
             result.is_fork = repoData.fork;
+            result.pushed_at = repoData.pushed_at || null;
+            result.updated_at = repoData.updated_at || null;
+            result.default_branch = repoData.default_branch || 'main';
+            result.community = this.buildCommunityContext(repoData);
             if (repoData.parent) {
                 result.fork_upstream = repoData.parent.full_name;
                 result.fork_status = 'unknown';
@@ -174,6 +357,39 @@ class GitHubAnalyzer {
             if (progressCallback) progressCallback(`Found ${files.size} files in repository`);
             this.debugLog(`Found ${files.size} files in repository`);
 
+            // README text is only needed when the About box has no topics.
+            // Fetched from raw.githubusercontent.com so it does not consume a
+            // GitHub API request; failures are recorded as limitations rather
+            // than treated as "no README".
+            let readmeText = null;
+            if (!repoData.topics || repoData.topics.length === 0) {
+                try {
+                    readmeText = await this.fetchReadmeText(owner, repo, repoData.default_branch, files);
+                } catch (error) {
+                    result.limitations.push(`README keyword suggestions unavailable: ${error.message}`);
+                }
+            }
+
+            // Contributors cost one extra API request, so they are fetched only
+            // for a single-repository analysis. Batch mode uses stars, forks and
+            // watchers from the repository metadata for the community-reach sort.
+            if (options.includeContributors) {
+                if (progressCallback) progressCallback('Fetching contributor count...');
+                try {
+                    const contributors = await this.fetchContributorCount(owner, repo);
+                    if (contributors === null) {
+                        result.community.contributors_state = 'unavailable';
+                        result.limitations.push('Contributor count could not be read; community reach uses stars, forks and watchers only');
+                    } else {
+                        result.community.contributors = contributors;
+                        result.community.contributors_state = 'measured';
+                    }
+                } catch (error) {
+                    result.community.contributors_state = 'unavailable';
+                    result.limitations.push(`Contributor count unavailable: ${error.message}`);
+                }
+            }
+
             // Classify repository
             if (progressCallback) progressCallback('Classifying repository type...');
             this.debugLog('Classifying repository...');
@@ -184,7 +400,7 @@ class GitHubAnalyzer {
             // Run analysis checks
             if (progressCallback) progressCallback('Checking governance files (LICENSE, CONTRIBUTING, etc.)...');
             this.debugLog('Running governance file checks...');
-            await this.checkGovernanceFiles(files, result, owner, hasOrgGithub);
+            await this.checkGovernanceFiles(files, result, owner, hasOrgGithub, repoData);
             
             if (progressCallback) progressCallback('Checking README quality...');
             this.debugLog('Checking README...');
@@ -192,8 +408,12 @@ class GitHubAnalyzer {
             
             if (progressCallback) progressCallback('Checking About box metadata...');
             this.debugLog('Checking About metadata...');
-            this.checkAboutMetadata(repoData, result);
+            this.checkAboutMetadata(repoData, result, readmeText);
             
+            if (progressCallback && repoData.has_pages) progressCallback('Checking deployed page metadata...');
+            this.debugLog('Checking SEO/AEO metadata...');
+            await this.checkPageDiscoverability(owner, repo, repoData, result);
+
             if (progressCallback) progressCallback('Checking CI/CD workflows...');
             this.debugLog('Checking CI/CD...');
             this.checkCIWorkflows(files, result);
@@ -271,65 +491,127 @@ class GitHubAnalyzer {
         return 'mixed';
     }
 
-    async checkGovernanceFiles(files, result, owner, hasOrgGithub) {
+    async checkGovernanceFiles(files, result, owner, hasOrgGithub, repoData = {}) {
+        const accessibility = this.helpers
+            ? this.helpers.detectAccessibilityContext(files, repoData)
+            : { applicability: 'unknown', stack: [], infrastructure: [], guidance: [] };
+        const accessibilityApplies = ['web-ui', 'docs-site'].includes(accessibility.applicability);
+        const stackText = accessibility.stack.length > 0
+            ? accessibility.stack.join(', ')
+            : 'no framework detected';
+        const infraText = accessibility.infrastructure.length > 0
+            ? accessibility.infrastructure.join(', ')
+            : 'no hosting or CI platform detected';
+
         const governanceFiles = {
-            'LICENSE': { severity: 'critical', purpose: 'usage rights and legal terms' },
-            'CONTRIBUTING.md': { severity: 'important', purpose: 'contribution process' },
-            'CODE_OF_CONDUCT.md': { severity: 'recommended', purpose: 'community standards' },
-            'SECURITY.md': { severity: 'important', purpose: 'vulnerability reporting' },
-            'CHANGELOG.md': { severity: 'recommended', purpose: 'change tracking' },
-            'ACCESSIBILITY.md': { severity: 'recommended', purpose: 'accessibility commitment and transparency' },
-            'SUSTAINABILITY.md': { severity: 'optional', purpose: 'digital sustainability and environmental impact' }
+            'LICENSE': {
+                severity: 'critical',
+                purpose: 'usage rights and legal terms',
+                why: 'Without a license, others have no legal right to use, modify, or redistribute the code, and contributors cannot tell which terms apply.',
+                alternates: ['LICENSE.md', 'LICENSE.txt', 'COPYING', 'COPYING.md']
+            },
+            'CONTRIBUTING.md': {
+                severity: 'important',
+                purpose: 'contribution process',
+                why: 'Contributors otherwise have to guess the setup, test, and review process, which increases review friction and abandoned pull requests.'
+            },
+            'CODE_OF_CONDUCT.md': {
+                severity: 'recommended',
+                purpose: 'community standards',
+                why: 'It sets expectations for behavior and gives maintainers a documented way to respond to harassment or abuse.'
+            },
+            'SECURITY.md': {
+                severity: 'important',
+                purpose: 'vulnerability reporting',
+                why: 'A private reporting channel lets security researchers disclose vulnerabilities before they become public issues.'
+            },
+            'CHANGELOG.txt': {
+                severity: 'recommended',
+                purpose: 'change tracking',
+                why: 'A changelog lets users and maintainers see what changed and judge upgrade risk; it also gives releases a traceable history.',
+                alternates: ['CHANGELOG.md', 'CHANGELOG.rst']
+            },
+            'ACCESSIBILITY.md': {
+                severity: accessibilityApplies ? 'recommended' : 'optional',
+                purpose: 'accessibility commitment and transparency',
+                why: 'It records the target, scope, and evidence for accessibility so the project can maintain it instead of assuming it.',
+                alternates: ['ACCESSIBILITY.rst'],
+                context: accessibility
+            },
+            'SUSTAINABILITY.md': {
+                severity: 'recommended',
+                purpose: 'digital sustainability and environmental impact',
+                why: 'It makes resource trade-offs explicit and keeps environmental claims tied to measured evidence.',
+                alternates: ['SUSTAINABILITY.rst']
+            }
         };
 
         for (const [filename, config] of Object.entries(governanceFiles)) {
-            // Extract base filename (remove .md extension if present)
-            const baseName = filename.replace(/\.md$/, '');
-            const variations = [
-                filename,
-                filename.toLowerCase(),
-                `.github/${filename}`,
-                `.github/${filename.toLowerCase()}`
-            ];
-            
-            // Generate .rst variations if the original filename has .md extension
-            if (filename.endsWith('.md')) {
-                const rstFilename = baseName + '.rst';
+            const names = [filename, ...(config.alternates || [])];
+            const variations = [];
+            for (const name of names) {
                 variations.push(
-                    rstFilename,
-                    rstFilename.toLowerCase(),
-                    `.github/${rstFilename}`,
-                    `.github/${rstFilename.toLowerCase()}`
+                    name,
+                    name.toLowerCase(),
+                    `.github/${name}`,
+                    `.github/${name.toLowerCase()}`
                 );
             }
-            
+
             const foundInRepo = variations.some(v => files.has(v));
 
-            // Check if file exists in organization .github repository
+            // Check if file exists in organization .github repository.
+            // `null` means the check itself failed; that is unknown, not absent.
             let foundInOrgGithub = false;
-            if (!foundInRepo && hasOrgGithub) {
+            let orgCheckUnknown = false;
+            if (!foundInRepo && hasOrgGithub === true) {
+                // Check only the canonical name in the organization .github
+                // repository; alternates are checked in the repository tree
+                // only, so this does not multiply API requests.
                 foundInOrgGithub = await this.checkOrgGithubFile(owner, filename);
+                if (foundInOrgGithub === null) orgCheckUnknown = true;
+            } else if (!foundInRepo && hasOrgGithub === null) {
+                orgCheckUnknown = true;
             }
 
             if (!foundInRepo && !foundInOrgGithub) {
-                let recommendation = `Add ${filename} (or .rst equivalent) to clarify ${config.purpose}`;
-                
-                // Add template links for specific files
-                if (filename === 'ACCESSIBILITY.md') {
-                    recommendation += '. See the template at github.com/mgifford/ACCESSIBILITY.md';
+                if (orgCheckUnknown) {
+                    result.limitations.push(
+                        `${filename} could not be checked in the organization .github repository; treat as unknown, not missing`
+                    );
+                    continue;
+                }
+                let recommendation = `Add ${filename} (or equivalent) to clarify ${config.purpose}`;
+
+                if (filename === 'CHANGELOG.txt') {
+                    recommendation = 'Add CHANGELOG.txt (or a CHANGELOG.md/.rst equivalent) to clarify change tracking';
+                } else if (filename === 'ACCESSIBILITY.md') {
+                    recommendation += '. See the template at github.com/mgifford/ACCESSIBILITY.md.';
+                    recommendation += ` This repository appears to be a ${accessibility.applicability} (${stackText}); detected infrastructure: ${infraText}.`;
+                    if (accessibility.guidance.length > 0) {
+                        recommendation += ` ${accessibility.guidance.join(' ')}`;
+                    }
                 } else if (filename === 'SUSTAINABILITY.md') {
                     recommendation += '. See the template at github.com/mgifford/SUSTAINABILITY.md';
                 }
-                
+
+                const description = filename === 'ACCESSIBILITY.md'
+                    ? `Accessibility is part of quality. Detected context: ${accessibility.applicability}; stack: ${stackText}; infrastructure: ${infraText}. ${this.getGovernanceRisk(filename)}`
+                    : this.getGovernanceRisk(filename);
+
                 result.findings.push({
                     category: 'governance',
                     severity: config.severity,
                     title: `Missing ${filename}`,
-                    description: this.getGovernanceRisk(filename),
-                    recommendation: recommendation,
+                    description,
+                    why_it_matters: config.why,
+                    recommendation,
                     automated: ['SECURITY.md', 'CONTRIBUTING.md'].includes(filename),
-                    time_estimate: filename === 'LICENSE' ? '1–3 hours' : '15–45 minutes',
-                    requires_write_access: true
+                    time_estimate: filename === 'LICENSE' || ['ACCESSIBILITY.md', 'SUSTAINABILITY.md'].includes(filename)
+                        ? '1–3 hours'
+                        : '15–45 minutes',
+                    requires_write_access: true,
+                    ...(filename === 'ACCESSIBILITY.md' ? { accessibility_context: accessibility } : {})
                 });
             } else if (foundInOrgGithub) {
                 // File is inherited from organization .github repository
@@ -354,6 +636,7 @@ class GitHubAnalyzer {
                 severity: 'critical',
                 title: 'Missing README',
                 description: 'README is essential for communicating purpose, scope, and usage',
+                why_it_matters: 'A README is the entry point for users and contributors; without it, the project\'s purpose and safe usage are unclear.',
                 recommendation: 'Create README.md or README.rst with purpose, audience, scope, and basic usage',
                 automated: true,
                 time_estimate: '1–3 hours',
@@ -362,52 +645,65 @@ class GitHubAnalyzer {
         }
     }
 
-    checkAboutMetadata(repoData, result) {
+    checkAboutMetadata(repoData, result, readmeText = null) {
         // Check for description
         const hasDescription = repoData.description && repoData.description.trim().length > 0;
-        
+
         // Check for homepage/website
         const hasHomepage = repoData.homepage && repoData.homepage.trim().length > 0;
-        
+
         // Check for topics (tags)
         const hasTopics = repoData.topics && repoData.topics.length > 0;
-        
+
         // Missing description
         if (!hasDescription) {
             result.findings.push({
                 category: 'documentation',
                 severity: 'important',
                 title: 'Missing repository description',
-                description: 'Repository description helps users understand the project at a glance and improves discoverability',
+                description: 'The About box is often the first thing a visitor sees in search results and repository lists.',
+                why_it_matters: 'A clear description helps users decide whether the repository solves their problem before they open it.',
                 recommendation: 'Add a clear, concise description in the About section (Settings → Description)',
                 automated: false,
                 time_estimate: '15–45 minutes',
                 requires_write_access: true
             });
         }
-        
+
         // Missing website
         if (!hasHomepage) {
             result.findings.push({
                 category: 'documentation',
                 severity: 'recommended',
                 title: 'Missing repository website',
-                description: 'A website URL (documentation, demo, or project homepage) provides quick access to additional resources',
+                description: 'A website URL (documentation, demo, or project homepage) provides quick access to additional resources.',
+                why_it_matters: 'A stable website gives users one place to find documentation, demos, and support instead of guessing from the README.',
                 recommendation: 'Add a website URL in the About section if documentation or demo site exists',
                 automated: false,
                 time_estimate: '15–45 minutes',
                 requires_write_access: true
             });
         }
-        
+
         // Missing topics
         if (!hasTopics) {
+            const suggestions = this.helpers
+                ? this.helpers.suggestTopicsFromReadme(readmeText || '', repoData.topics || [], repoData)
+                : [];
+            if (suggestions.length > 0) {
+                result.topic_suggestions = suggestions;
+            }
+            const suggestionText = suggestions.length > 0
+                ? ` Suggested from README keywords: ${suggestions.join(', ')}. Review them before adding; topics should describe the project, not just appear in the text.`
+                : '';
             result.findings.push({
                 category: 'documentation',
                 severity: 'recommended',
                 title: 'Missing repository topics',
-                description: 'Topics (tags) help users discover your repository through GitHub search and trending pages',
-                recommendation: 'Add relevant topics in the About section (e.g., language, framework, domain keywords)',
+                description: 'Topics help GitHub search and topic pages surface the repository to people looking for it.',
+                why_it_matters: 'Topics are one of the main ways people discover related projects; missing topics make the repository harder to find.',
+                recommendation: `Add relevant topics in the About section (e.g., language, framework, domain keywords).${suggestionText}`,
+                suggested_topics: suggestions,
                 automated: false,
                 time_estimate: '15–45 minutes',
                 requires_write_access: true
@@ -424,6 +720,7 @@ class GitHubAnalyzer {
                 severity: 'important',
                 title: 'No CI/CD workflows detected',
                 description: 'Automated testing and quality checks reduce bugs and improve confidence',
+                why_it_matters: 'CI catches breakage before it reaches the default branch and makes contribution review more predictable.',
                 recommendation: 'Add GitHub Actions workflow for tests, linting, and security scanning',
                 automated: false,
                 time_estimate: '1–3 hours',
@@ -447,6 +744,7 @@ class GitHubAnalyzer {
                 severity: 'recommended',
                 title: 'Missing issue templates',
                 description: 'Issue templates guide contributors and improve issue quality',
+                why_it_matters: 'Templates guide reporters to include the details needed to reproduce and triage an issue, which shortens issue response time.',
                 recommendation: 'Add issue templates for bug reports and feature requests',
                 automated: true,
                 time_estimate: '15–45 minutes',
@@ -460,6 +758,7 @@ class GitHubAnalyzer {
                 severity: 'optional',
                 title: 'Missing pull request template',
                 description: 'PR templates ensure consistent, complete pull requests',
+                why_it_matters: 'A short checklist makes pull requests easier to review and reduces back-and-forth before merge.',
                 recommendation: 'Add .github/PULL_REQUEST_TEMPLATE.md with checklist',
                 automated: true,
                 time_estimate: '15–45 minutes',
@@ -490,11 +789,14 @@ class GitHubAnalyzer {
     }
 
     calculateMaturity(result) {
+        // Aligned with the AGENTS.md maturity rubric. Adoption signals are
+        // deliberately not inputs.
         const critical = result.findings.filter(f => f.severity === 'critical').length;
         const important = result.findings.filter(f => f.severity === 'important').length;
+        const recommended = result.findings.filter(f => f.severity === 'recommended').length;
 
         if (critical > 0) return 'low';
-        if (important > 2) return 'medium';
+        if (important > 0 || recommended >= 3) return 'medium';
         return 'high';
     }
 
@@ -504,10 +806,15 @@ class GitHubAnalyzer {
             'CONTRIBUTING.md': 'Contributors lack guidance, inconsistent contributions, review friction',
             'CODE_OF_CONDUCT.md': 'No community standards, potential for unaddressed harassment',
             'SECURITY.md': 'Security researchers lack reporting channel, delayed vulnerability disclosure',
+            'CHANGELOG.txt': 'Users cannot track changes, difficult to assess upgrade impact',
             'CHANGELOG.md': 'Users cannot track changes, difficult to assess upgrade impact',
             'ACCESSIBILITY.md': 'No accessibility transparency, unclear WCAG conformance, potential barriers for disabled users',
             'SUSTAINABILITY.md': 'No sustainability policy, unclear environmental impact, missed opportunity for carbon reduction'
         };
         return risks[filename] || 'Governance gap';
     }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { GitHubAnalyzer };
 }

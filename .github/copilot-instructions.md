@@ -12,7 +12,7 @@
 
 **Type:** Web application (client-side only, no build step)  
 **Deployment:** GitHub Pages  
-**Stack:** Vanilla JavaScript (ES modules), HTML5, CSS3 — no framework, no bundler, no package manager
+**Stack:** Vanilla JavaScript (classic scripts), HTML5, CSS3 — no framework, no bundler, no runtime dependencies. npm is used only to run the tests
 
 This tool analyzes GitHub repositories against open source best-practice standards and produces prioritized, actionable recommendations.
 
@@ -22,11 +22,12 @@ This tool analyzes GitHub repositories against open source best-practice standar
 
 | File | Purpose |
 |---|---|
-| `index.html` | Entry point — loads all JS modules via `<script type="module">` |
+| `index.html` | Entry point — loads classic scripts with `<script src="...">` |
 | `analyzer.js` | Core logic: repo classification, governance checks, fork analysis |
+| `analyzer-helpers.js` | Deterministic helpers: technology/infrastructure detection, README topic suggestions, result sorting |
 | `app.js` | UI rendering, event handling, caching orchestration, debug mode |
 | `styles.css` | Responsive layout with dark-mode support |
-| `cache.js` | localStorage-backed 1-hour result cache |
+| `cache.js` | localStorage-backed 1-hour result cache for a single target; `repo-cache.cjs` adds a 24-hour per-repository cache during account scans |
 | `env-loader.js` | Loads `.env` on localhost/`file://` only; no-op in production |
 | `config.js` | Optional local-development token only (not committed; see `config.example.js`). The published site has no sign-in |
 | `priorities.json` / `priorities.yaml` | Configurable finding sort order (see `PRIORITIES_CONFIG.md`) |
@@ -43,8 +44,11 @@ This tool analyzes GitHub repositories against open source best-practice standar
 | `.github/workflows/maintenance-inventory.yml` | Scheduled/manual workflow running the inventory script. Dry-run by default on manual dispatch. Never writes to a *scanned* repository. Does commit `maintenance-scan-state.json` in *this* repo, via a PR that passes the same required `npm test` check as any other change — not a ruleset bypass. Third-party actions pinned by commit SHA |
 | `.github/workflows/ci.yml` | Runs `npm test` on PRs and pushes to main — the required status check enforced by the `main` branch ruleset |
 | `.github/dependabot.yml` | Dependabot config for this repo, scoped to `github-actions` only (no other dependencies exist today) |
-| `.github/workflows/dependabot-pilot.yml`, `.github/scripts/classify-dependabot-pr.js` | Phase 3 pilot (tune-my-repos only): labels Dependabot PRs deterministically; requests GitHub's native auto-merge only for policy-eligible updates, only when the `MAINTENANCE_AUTOMERGE_ENABLED` repo variable is `true`. Never bypasses the required `npm test` check |
+| `.github/workflows/dependabot-pilot.yml`, `.github/scripts/classify-dependabot-pr.cjs` | Phase 3 pilot (tune-my-repos only): labels Dependabot PRs deterministically; requests GitHub's native auto-merge only for policy-eligible updates, only when the `MAINTENANCE_AUTOMERGE_ENABLED` repo variable is `true`. Never bypasses the required `npm test` check |
 | `test/*.test.js` | Unit tests (Node's built-in `node:test`, run via `npm test`) for the policy engine, schema validator, rollup generator, and fixture conformance |
+| `SECURITY.md` | Vulnerability reporting policy (GitHub private reporting; no public email) |
+| `docs/AGENT-LEARNINGS.md` | Durable, evidence-based notes shared between agent sessions; not policy |
+| `SUSTAINABILITY.md` | Resource-use policy, measurement boundaries, and change checklist |
 | `AGENTS.md` | **Full governance ruleset — read before every task** |
 
 ---
@@ -56,7 +60,7 @@ There is no `npm install`, `npm run build`, or compilation step. Edit source fil
 
 ### JavaScript style
 - Vanilla ES2020+ (no TypeScript, no transpilation).
-- Modules loaded via native `<script type="module">`.
+- Classic scripts loaded with `<script src="...">`; do not convert them to modules without checking every page.
 - Debug logging uses `debugLog()` / `errorLog()` helpers defined at the top of `app.js`. Do **not** use bare `console.log` for new code.
 - Debug mode is toggled with `Ctrl+Shift+D`; state persists in `localStorage`. See `DEBUGGING.md`.
 
@@ -75,7 +79,7 @@ There is no `npm install`, `npm run build`, or compilation step. Edit source fil
 - Organization-level governance files (from the owner's `.github` repo) are checked and cached in `orgGithubCache` inside `analyzer.js`.
 
 ### Findings display
-- Top 3 findings are shown prominently; the rest are in a `<details>` collapsible element.
+- Top 5 findings are shown prominently; the rest are in a `<details>` collapsible element.
 - Display order is controlled by `priorities.json`.
 
 ### Accessibility
@@ -84,11 +88,22 @@ There is no `npm install`, `npm run build`, or compilation step. Edit source fil
 
 ---
 
+## Generated Markdown
+
+When you write or edit a Markdown file (README, SECURITY, SUSTAINABILITY,
+ACCESSIBILITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, or similar), use
+GitHub Flavored Markdown (GFM): one H1, standard headings, Markdown links,
+lists, tables, and fenced code blocks only for literal code. Do not wrap the
+whole file in a code fence and do not return HTML unless Markdown cannot
+express it. The UI's "Copy AI Prompt" buttons include this instruction.
+
 ## Related documentation in this repository
 
 | Document | Topic |
 |---|---|
 | `README.md` | User-facing setup and usage guide |
+| `SECURITY.md` | Vulnerability reporting policy |
+| `SUSTAINABILITY.md` | Resource-use policy and measurement boundaries |
 | `DEBUGGING.md` | Debug mode, console logging, troubleshooting |
 | `PRIORITIES_CONFIG.md` | Customizing finding sort order via `priorities.json` |
 | `SETUP.md` | Local development setup (optional local token) |
@@ -103,7 +118,11 @@ There is no `npm install`, `npm run build`, or compilation step. Edit source fil
 - **SUSTAINABILITY.md template** — <https://github.com/mgifford/SUSTAINABILITY.md>  
   Template for documenting digital sustainability practices.
 
-> **Note:** `ACCESSIBILITY.md` and `SUSTAINABILITY.md` do not currently exist as files in this repository. The links above point to the upstream templates that define their format. Adding these files to the repo root is a recommended future improvement (see `AGENTS.md` → *Default recommendation order*, items 3 and 10). Do **not** create them automatically — they require human review and decision.
+> **Note:** `SUSTAINABILITY.md` now exists at the repository root and is maintained
+> as project policy. `ACCESSIBILITY.md` does not currently exist; the link above
+> points to the upstream template. Adding it is a recommended future improvement
+> (see `AGENTS.md` → *Default recommendation order*). Do **not** create it
+> automatically — it requires human review and evidence.
 
 ---
 

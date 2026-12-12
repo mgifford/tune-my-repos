@@ -47,23 +47,33 @@
       "reason": "Improves searchability"
     },
     {
-      "title": "Stale README",
+      "title": "Missing ACCESSIBILITY.md",
       "priority": 10,
-      "reason": "Outdated docs can mislead users"
+      "reason": "Accessibility transparency and evidence for the detected technology"
     },
     {
-      "title": "Missing CHANGELOG.md",
+      "title": "Missing SUSTAINABILITY.md",
       "priority": 11,
+      "reason": "Makes resource trade-offs and environmental claims explicit"
+    },
+    {
+      "title": "Missing CHANGELOG.txt",
+      "priority": 12,
       "reason": "Version history tracking"
     },
     {
       "title": "Missing repository website",
-      "priority": 12,
+      "priority": 13,
       "reason": "Additional project info"
+    },
+    {
+      "title": "Stale README",
+      "priority": 14,
+      "reason": "Outdated docs can mislead users"
     }
   ],
   "options": {
-    "top_findings_count": 3,
+    "top_findings_count": 5,
     "respect_optional_flag": true,
     "sort_strategy": "priority"
   }
