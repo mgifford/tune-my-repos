@@ -6,22 +6,36 @@ AI-powered repository analysis and improvement tool based on open source and inn
 
 This tool evaluates repositories against established compliance, security, accessibility, and governance standards defined in [AGENTS.md](AGENTS.md). It acts as a **Compliance Lead and Head of the Open Source Program Office (OSPO)**, providing actionable recommendations to improve repository quality and sustainability.
 
+## Project policies and templates
+
+- [SECURITY.md](SECURITY.md) — how to report a vulnerability privately (GitHub private vulnerability reporting; no public email is published)
+- [SUSTAINABILITY.md](SUSTAINABILITY.md) — resource-use policy, measurement boundaries, and change checklist
+- [AGENTS.md](AGENTS.md) — repository governance and review rules
+- [Agent learnings](docs/AGENT-LEARNINGS.md) — durable, evidence-based notes shared between agent sessions (not policy)
+- [ACCESSIBILITY.md template](https://github.com/mgifford/ACCESSIBILITY.md) — accessibility commitment and evidence template
+- [SUSTAINABILITY.md template](https://github.com/mgifford/SUSTAINABILITY.md) — upstream template this policy is based on
+
 ## Features
 
 - **Repository classification** - Automatically identifies repo type (library, webapp, CLI, docs, etc.)
-- **Fork analysis** - Detects upstream divergence and sync recommendations
-- **Governance evaluation** - Checks LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md
+- **Fork analysis** - Detects forks and reports the upstream; ahead/behind counts are a known limitation
+- **Governance evaluation** - Checks LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, CHANGELOG.txt, ACCESSIBILITY.md, and SUSTAINABILITY.md
+- **Technology-aware accessibility** - Recommends ACCESSIBILITY.md with guidance for the detected stack and infrastructure (it does not claim WCAG conformance)
 - **Organization-level governance** - Detects inherited files from organization `.github` repositories (e.g., `https://github.com/chaoss/.github`)
 - **About box metadata** - Validates repository description, website, and topics for better discoverability
-- **Dependency security** - Scans for outdated packages and vulnerabilities
-- **Accessibility compliance** - Validates WCAG 2.2 AA requirements
-- **Test coverage** - Ensures unit tests and CI/CD pipelines exist
-- **OpenChain evidence** - Reports signals for ISO/IEC 5230 compliance programs
-- **CHAOSS metrics** - Measures community health indicators
-- **Smart caching** - Results cached for 1 hour to reduce API calls and improve performance
-- **Collapsible findings** - Top 3 findings shown prominently, with all others accessible via expandable section
+- **README topic suggestions** - Suggests GitHub topics from README keywords when the About box has no topics (public READMEs; private repositories fall back to the generic recommendation)
+- **Community signals (adoption context)** - Shows stars, forks, watchers, and (single-repo only) contributors separately from maturity, with a transparent community-reach sort
+- **GitHub Pages discoverability** - Checks the deployed page title, description, canonical URL, language, viewport, robots/noindex, Open Graph, JSON-LD, H1 structure, and favicon (SVG plus fallback)
+- **Flexible result sorting** - Sort by last updated, name, maturity, number of findings, or community reach
+- **Governance templates above the fold** - ACCESSIBILITY.md and SUSTAINABILITY.md template links stay visible when those files are missing
+- **GitHub Flavored Markdown prompts** - Every "Copy AI Prompt" asks the assistant for valid GFM, not a prose blob or an HTML fragment
+- **Explained recommendations** - Findings include a "Why this matters" line, not only a file name
+- **Dependency manifest detection** - Identifies dependency manifests; vulnerability scanning is reported as a limitation, not performed
+- **CI visibility** - Checks whether workflows exist; it does not measure coverage or verify that tests run on every trigger
+- **Smart caching** - Results are cached for 1 hour per target; account scans also use a 24-hour per-repository cache
+- **Collapsible findings** - Top 5 findings shown prominently, with all others accessible via expandable section
 - **Configurable priorities** - Customize which findings appear first using `priorities.json` (see [PRIORITIES_CONFIG.md](PRIORITIES_CONFIG.md))
-- **Export options** - Download results as JSON or Markdown
+- **Export options** - Download results as JSON, Markdown, or CSV
 - **Debug mode** - Enhanced error logging and debugging (press `Ctrl+Shift+D` to toggle)
 
 ## Usage
@@ -30,7 +44,7 @@ This tool evaluates repositories against established compliance, security, acces
 
 1. **Open in browser:**
    ```bash
-   python -m http.server 8000
+   python3 -m http.server 8000 --bind 127.0.0.1
    # Visit http://localhost:8000
    ```
 
@@ -41,7 +55,7 @@ This tool evaluates repositories against established compliance, security, acces
    - **Force refresh:** Check to bypass the 1-hour cache and fetch fresh data
 
 3. **Caching behavior:**
-   - Analysis results are automatically cached for **1 hour** to reduce API calls
+   - Analysis results are automatically cached for **1 hour** per target; account scans also keep each repository for **24 hours**
    - A green indicator shows when cached results are being displayed
    - Use "Force refresh" checkbox to bypass cache and fetch fresh data
    - Cache is stored in browser localStorage and cleared automatically after expiration
@@ -68,14 +82,32 @@ This tool evaluates repositories against established compliance, security, acces
    **For local development only**, you can raise the limit to 5,000 requests/hour by putting
    a Personal Access Token in `.env` (copy `.env.example`) or `config.js`. Never commit it.
 
-5. **Export results:**
+6. **Export results:**
    - **JSON** - Complete analysis data for further processing
    - **Markdown** - Human-readable report
    - **CSV** - Spreadsheet with repo name, classification, maturity, issue counts
 
+7. **Sort results:** Use the **Sort by** control above the result cards to order
+   repositories by last updated (default), name A–Z, maturity (low first),
+   number of findings, or community reach. Sorting is display-only and does not
+   change the exports.
+
+8. **Use the AI prompts:** Buttons labelled **Copy AI Prompt** copy a prompt that
+   asks the assistant for **GitHub Flavored Markdown** (GFM), with a single H1,
+   standard headings, Markdown links, and fenced code blocks only for literal
+   code. The prompt asks for the finished file content, not a wrapper or an HTML
+   fragment. Review the output before committing it.
+
+9. **Review suggested topics:** When a repository has no About-box topics, the
+   tool extracts candidate topics from README keywords and lists them in the
+   finding. Treat them as suggestions and remove anything that does not describe
+   the project.
+
 ### GitHub Actions (Automated Analysis)
 
-See [.github/workflows/analyze.yml](.github/workflows/analyze.yml) for automated repository scanning.
+This repository does not currently include a separate `analyze.yml` workflow.
+Scheduled account scans use the [Maintenance Control Plane](#maintenance-control-plane)
+below; pull requests run `npm test` and the site check.
 
 ## Standards and Compliance
 
@@ -83,24 +115,71 @@ All evaluations follow the rules defined in [AGENTS.md](AGENTS.md), which includ
 
 - Open source and inner source best practices
 - Security and legal risk reduction
-- Accessibility standards (WCAG 2.2 AA)
-- OpenChain ISO/IEC 5230 evidence signals
-- CHAOSS community health metrics
+- Accessibility guidance against WCAG 2.2 AA (the tool does not claim conformance)
+- OpenChain ISO/IEC 5230 and CHAOSS signals only where the tool can verify them;
+  otherwise the limitation is reported rather than hidden
 
 ## Output Formats
 
 - **Console** - Human-readable summary with prioritized recommendations
 - **JSON** - Machine-readable for CI/CD integration
 - **Markdown** - GitHub Issues or discussion format
-- **YAML** - Configuration-friendly output
+- **CSV** - Spreadsheet summary of repositories, maturity, and issue counts
+
+### Community signals (adoption context)
+
+Each result can show a small adoption-context line: stars, forks, watchers
+(`subscribers_count`), and
+(for a single-repository analysis only) a contributor count. These values are
+**not** a maturity score and never change the maturity level. The **Community
+reach** sort is lexicographic — contributors when measured, then stars, forks,
+watchers, then recency — so it does not invent weights.
+
+This follows the distinction in [OCC's Community Health v2 methodology](https://github.com/mgifford/occ/blob/main/docs/software/community-health-methodology-v2.md):
+stars, forks and downloads are adoption context, displayed but given **0%**
+weight in the health score. A high-star repository may still be under-maintained;
+a low-star repository may be essential infrastructure. Use the signal to decide
+what to look at first, not as a quality verdict.
+
+Contributor counts cost one extra GitHub API request and are fetched only for a
+single-repository analysis. Account scans use stars, forks and watchers from the
+repository metadata, which are free. The count includes anonymous contributors
+(`anon=1`), so it can differ from the number shown on the repository page.
+
+### GitHub Pages discoverability (SEO, AEO, favicons)
+
+When a repository has GitHub Pages enabled, the analyzer fetches the deployed
+page and inspects its `<head>` metadata and favicon links. It reports findings
+for a missing or empty title, missing meta description, missing canonical URL,
+missing `html lang`, missing viewport, an accidental `noindex`, missing Open
+Graph metadata, missing JSON-LD, heading problems, and a missing SVG favicon (or
+any favicon at all).
+
+Here, **AEO** means making the page’s entity and topic legible to answer
+gines, not a formal standard with a conformance test. These are
+**discoverability signals**, not ranking guarantees or an “AEO conformance”
+claim. The check reads metadata only; it does not judge content
+quality, crawl the site, or verify that a search engine has indexed it. It does
+not yet check `robots.txt` or `sitemap.xml`.
+
+A missing tag is only reported when the page was actually fetched. If the fetch
+is blocked by CORS, times out, or returns a non-HTML response, the result is
+recorded as a limitation rather than as a missing tag. The JSON export includes a
+`page_checks` object with the URL and what was observed.
+
+Favicon recommendations ask for an SVG primary (`<link rel="icon"
+type="image/svg+xml" href="/favicon.svg">`) with a PNG/ICO fallback and an
+`apple-touch-icon`, so the tab, bookmark, and share surfaces are covered.
 
 ## Architecture
 
 - **index.html** - Main web interface (repository analysis)
 - **analyzer.js** - Core analysis logic (repository classification, governance checks)
+- **analyzer-helpers.js** - Deterministic helpers for technology detection, README topic suggestions, and result sorting
 - **app.js** - UI interactions and result rendering
 - **maintenance.html** - Maintenance control plane dashboard (security visibility, Dependabot status)
 - **maintenance.js** - Maintenance dashboard rendering and rollup loading
+- **favicon.svg** / **favicon-32.png** / **apple-touch-icon.png** - Site icon set (SVG primary, PNG fallback, Apple touch icon)
 - **styles.css** / **maintenance.css** - Responsive design with dark mode support
 - **AGENTS.md** - Complete governance rules and standards
 
@@ -374,7 +453,7 @@ node scripts/export-local-resource-evidence.cjs \
 #    (never this public repository). The monthly workflow fetches it there.
 
 # Static dashboard (defaults to the published sanitized aggregate)
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 # http://localhost:8000/resources.html
 ```
 
@@ -518,9 +597,9 @@ All evaluations follow the rules defined in [AGENTS.md](AGENTS.md), including:
 
 - Open source and inner source best practices
 - Security and legal risk reduction
-- Accessibility standards (WCAG 2.2 AA)
-- OpenChain ISO/IEC 5230 evidence signals
-- CHAOSS community health metrics
+- Accessibility guidance against WCAG 2.2 AA (the tool does not claim conformance)
+- OpenChain ISO/IEC 5230 and CHAOSS signals only where the tool can verify them;
+  otherwise the limitation is reported rather than hidden
 
 ## Frequently Asked Questions
 
@@ -594,14 +673,17 @@ maintainer reviewed and merged.
 
 **No AI is used at runtime.** When the application runs in a browser, it calls the GitHub REST API directly using vanilla JavaScript. No LLM or AI inference service is invoked during normal operation. The resource-accounting scripts, ledger, aggregation, reports and dashboard are also deterministic; they do not call a model. The AI usage records in `fixtures/resource/` are synthetic test fixtures, not live provider requests.
 
-### AI-assisted development of the resource-accounting layer
+### AI-assisted development (DeepSeek Harness)
 
-The resource-accounting implementation, tests and documentation in this change
-were developed with an AI coding agent (DeepSeek Harness) under human review.
-The agent wrote code and tests; it did not make live AI requests, did not
-measure resources with AI, and is not part of the runtime system. Any future
-AI-assisted maintenance must follow the task, evidence, budget and verification
-requirements in `AGENTS.md` and `docs/AI-RESOURCE-ACCOUNTING.md`.
+The resource-accounting implementation, tests and documentation, and the later
+analyzer/UI changes (result sorting, community signals, README topic
+suggestions, technology-aware accessibility guidance, GitHub Flavored Markdown
+prompt notes, SECURITY.md, and SUSTAINABILITY.md) were developed with an AI coding agent (DeepSeek Harness)
+under human review. The analysis is deterministic; the agent did not make live
+AI requests, did not measure resources with AI, and is not part of the runtime
+system. Any future AI-assisted maintenance must follow the task, evidence,
+budget and verification requirements in `AGENTS.md` and
+`docs/AI-RESOURCE-ACCOUNTING.md`.
 
 ### Browser-based AI
 
@@ -615,7 +697,9 @@ AGPL
 
 ## Security
 
-TODO: Add SECURITY.md
+See [SECURITY.md](SECURITY.md). Report vulnerabilities through GitHub's private
+vulnerability reporting on the repository's **Security** tab. No public security
+email is published.
 
 ---
 

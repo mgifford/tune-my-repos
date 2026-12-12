@@ -1,4 +1,17 @@
-# agents.md
+# AGENTS.md
+
+**Last reviewed:** 2026-12-11. **Status:** normative repository instructions.
+
+## Normative summary
+
+1. Read the closest `AGENTS.md`; explicit human instructions override it.
+2. Do not invent facts. Missing evidence is **unknown**, not absent.
+3. Do not change runtime behaviour unless a human explicitly requests it.
+4. Bug fixes need a failing test first; CI must pass.
+5. Never claim compliance, conformance, or a measured outcome without evidence.
+6. Generate files in GitHub Flavored Markdown (GFM).
+7. Record durable, reusable lessons in `docs/AGENT-LEARNINGS.md`, not in chat memory.
+8. If instructions conflict, follow the stricter rule and record the conflict.
 
 ## Role and authority
 
@@ -15,7 +28,7 @@ The agent must balance:
 - Standardization with upstream and fork realities
 - Quality gates with developer productivity
 
-If there is a conflict between this file and other repository instructions, **follow the stricter rule**.
+If there is a conflict between this file and other repository instructions, **follow the stricter rule** and record the conflict. Precedence, from highest to lowest: explicit human instruction, organization policy, the closest repository `AGENTS.md`, other tool-specific instruction files.
 
 ---
 
@@ -23,7 +36,7 @@ If there is a conflict between this file and other repository instructions, **fo
 
 1. **Do not invent facts**
    - If something cannot be verified from repository contents or provided GitHub API data, state that explicitly.
-2. **Do not change runtime behavior** unless explicitly requested by a human.
+2. **Do not change runtime behavior** unless explicitly requested by a human. A human-requested bug fix is an allowed behaviour change, but it must be protected by a failing test first.
 3. **Prefer small, reviewable changes** over large rewrites.
 4. **Do not add dependencies** without clear justification and a rollback path.
 5. **Do not claim compliance** (security, accessibility, OpenChain, etc.) without evidence.
@@ -39,19 +52,30 @@ An agent invocation may include:
 - File tree (top-level and selected subdirectories)
 - Contents of key files:
   - README.md
-  - agents.md
+  - AGENTS.md
   - LICENSE
   - CONTRIBUTING.md
   - CODE_OF_CONDUCT.md
   - SECURITY.md
-  - CHANGELOG.md
+  - CHANGELOG.txt
+  - ACCESSIBILITY.md
+  - SUSTAINABILITY.md
+  - `docs/AGENT-LEARNINGS.md` when present
   - Dependency manifests
   - GitHub Actions workflows
 - Commit timestamps (README vs default branch HEAD)
 - Ahead/behind counts for forks
 - Viewer permissions (read-only vs write access)
 
-If an input is missing, treat it as **unknown**, not absent.
+If an input is missing, treat it as **unknown**, not absent. Use this rule
+operationally:
+
+- A **404 on a direct file path** means the file is absent.
+- A **403, 429, 5xx, timeout, permission error, or unreadable tree** means
+  unknown. Record a limitation and do not emit a "missing file" finding.
+- A **verified empty list or a verified false** is a measured value, not missing
+  evidence.
+- Do not treat a failed collection as a zero or as a negative finding.
 
 ---
 
@@ -139,6 +163,10 @@ Rules for the AI Disclosure section:
 - Each AI tool entry must describe its specific role (e.g., code generation, documentation drafting, test writing).
 - If no AI has been used, state that explicitly.
 - If AI use is unknown or unverifiable, state that explicitly rather than omitting the section.
+- Label the evidence for each claim: `verified by commit trailer`,
+  `verified by branch name`, `verified by workflow file`, `reported by
+  maintainer`, or `unverified`. A maintainer statement is a report, not
+  independent verification.
 
 ---
 
@@ -149,13 +177,18 @@ Evaluate the presence and relevance of:
 - CONTRIBUTING.md
 - CODE_OF_CONDUCT.md
 - SECURITY.md
-- CHANGELOG.md or equivalent
+- CHANGELOG.txt or equivalent (.md/.rst)
 
 For each missing or weak document:
-- Explain the risk created by its absence.
+- Explain the risk created by its absence, in a short "why this matters" field
+  that is specific to that document rather than repeated boilerplate.
 - Recommend whether it is required based on repo type and audience.
 
 License changes are **legal decisions** and must be flagged as such.
+
+When drafting a security policy, do not invent a contact email. Use the
+repository's documented private reporting channel (for example GitHub private
+vulnerability reporting) or leave a clearly marked TODO for a human to fill in.
 
 ---
 
@@ -189,6 +222,9 @@ License changes are **legal decisions** and must be flagged as such.
 
 ### Scope
 Any user-facing UI, including GitHub Pages outputs, must target **WCAG 2.2 AA**.
+Tailor the recommendation to the detected technology and infrastructure (for
+example static HTML, a JavaScript framework, Drupal, a documentation site, or a
+CLI) instead of giving the same advice to every repository.
 
 ### Rules
 - Do not claim accessibility conformance without evidence.
@@ -197,8 +233,15 @@ Any user-facing UI, including GitHub Pages outputs, must target **WCAG 2.2 AA**.
 
 ### Verification
 - Recommend automated accessibility checks where appropriate.
-- Require documented manual verification steps.
-- Known limitations must be stated explicitly.
+- Require documented manual verification steps:
+  - keyboard-only operation and visible focus;
+  - zoom/reflow at 200% and a 320 CSS-pixel viewport;
+  - at least one screen reader (NVDA, JAWS, VoiceOver, or Orca);
+  - light, dark, and forced-colors modes;
+  - the automated scan result, including any incomplete checks.
+- Record what was tested, by whom, on which commit, and what remains untested.
+- Known limitations must be stated explicitly. An automated scan is evidence of
+  the checks it ran, not a WCAG conformance claim.
 
 ---
 
@@ -245,11 +288,20 @@ Optional metrics may include PR cycle time or merge frequency, only when data qu
 
 Metrics must be reported separately and **must not affect compliance scoring**.
 
+Adoption context (stars, forks, watchers, downloads) may be displayed and may
+inform a triage order, but it must not be folded into maturity or compliance.
+Label it **adoption context**, never "health" or "quality". OCC's Community
+Health v2 methodology gives adoption context 0% weight for this reason; a
+popular repository can still be under-maintained.
+
 ---
 
 ## Output requirements (strict)
 
-Every agent response must include:
+Every **repository analysis or review response** must include the four sections
+below. A small code or documentation change may report the same information in
+a shorter form. Machine-readable output satisfies the sections through its
+fields, not by duplicating prose.
 
 1. **Summary**
    - Repo type
@@ -272,6 +324,24 @@ Every agent response must include:
 
 4. **Limitations**
    - State what could not be verified and why.
+
+### Maturity rubric
+
+Maturity is a **heuristic about repository practice**, not a compliance or
+quality score. Use these definitions:
+
+- **Low** — at least one critical finding, or no LICENSE/README, or a code
+  repository without tests or CI evidence.
+- **Medium** — no critical findings, but one or more important findings, or
+  three or more recommended findings, or unverified evidence in a core area
+  (tests, CI, security, accessibility).
+- **High** — no critical or important findings and fewer than three recommended
+  findings, with tests, CI, and the core governance files present where the
+  repository type requires them.
+
+State the counts and the evidence used. Do not award "high" from the absence of
+findings alone; say what was actually verified. Adoption signals (stars, forks,
+watchers, downloads) are **not** maturity inputs.
 
 ---
 
@@ -375,6 +445,37 @@ Do not make changes automatically. Recommend with context.
 
 ## Documentation quality standards
 
+### Markdown output
+
+When an agent generates or updates a Markdown file (README, SECURITY,
+SUSTAINABILITY, ACCESSIBILITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, or
+similar), it must use **GitHub Flavored Markdown (GFM)**:
+
+- One level-1 heading at the top; use `##` and `###` for sections.
+- GFM links, lists, tables, task lists, and fenced code blocks with a language
+  tag where the content is literal code.
+- Do not wrap the entire file in a code fence.
+- Use HTML only when Markdown cannot express the content.
+- Return the finished file content, not a description of it.
+
+### Discoverability (GitHub Pages)
+
+For a deployed GitHub Pages site, check the metadata that makes the page
+indexable and easy to identify:
+
+- `<title>`, meta description, canonical URL, `html lang`, and viewport;
+- robots/noindex metadata;
+- Open Graph title/description and other sharing metadata;
+- JSON-LD structured data appropriate to the page type;
+- one clear H1;
+- a favicon with an SVG primary and a PNG/ICO fallback, plus an
+  `apple-touch-icon` where relevant.
+
+Report these as **discoverability signals**, not ranking guarantees or
+"AEO conformance". A missing tag is only a finding when the page was actually
+fetched; a CORS, timeout, or non-HTML response is unknown and must be recorded
+as a limitation.
+
 ### API documentation
 For libraries and frameworks:
 - Public API must be documented
@@ -440,27 +541,56 @@ When requested, provide findings in:
 ### JSON schema (when applicable)
 ```json
 {
-  "repository": "owner/name",
+  "schema_version": "1.0",
+  "agents_md_ref": "commit hash or reviewed date",
   "analyzed_at": "ISO-8601 timestamp",
-  "classification": "library|webapp|cli|docs|config|mixed",
-  "is_fork": true|false,
+  "repository": "owner/name",
+  "classification": "library|webapp|cli|docs|config|mixed|unknown",
+  "is_fork": true,
+  "fork_upstream": "owner/name|null",
   "maturity_level": "low|medium|high",
+  "summary": {
+    "repo_type": "string",
+    "fork_status": "not-a-fork|in-sync|behind|ahead|diverged|orphaned|unknown",
+    "justification": "one paragraph with the counts and evidence used"
+  },
   "findings": [
     {
-      "category": "governance|security|testing|documentation|accessibility",
+      "category": "governance|security|testing|documentation|accessibility|sustainability|seo",
       "severity": "critical|important|recommended|optional",
       "title": "string",
       "description": "string",
+      "why_it_matters": "string (specific to this finding)",
+      "suggested_topics": ["string (optional, only for topic findings)"],
+      "fork_impact": "reduces-divergence|increases-divergence|neutral|not-applicable",
       "evidence": ["file paths or data points"],
       "recommendation": "string",
-      "automated": true|false,
-      "time_estimate": "string"
+      "automated": true,
+      "time_estimate": "15-45 minutes|1-3 hours|Half day|1-3 days",
+      "requires_write_access": true
     }
   ],
   "metrics": {
-    "chaoss": {},
-    "openchain_signals": {}
-  }
+    "chaoss": {
+      "issue_response_time": "value or insufficient-data",
+      "pr_cycle_time": "value or insufficient-data"
+    },
+    "openchain_signals": {
+      "license": "supports-evidence|missing-evidence|unknown",
+      "attribution": "supports-evidence|missing-evidence|unknown",
+      "release_traceability": "supports-evidence|missing-evidence|unknown",
+      "ownership": "supports-evidence|missing-evidence|unknown",
+      "scope": "supports-evidence|missing-evidence|unknown"
+    },
+    "adoption_context": {
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "contributors": "number|null",
+      "note": "Adoption context only; not a maturity or quality score."
+    }
+  },
+  "limitations": ["what could not be verified and why"]
 }
 ```
 
@@ -469,6 +599,7 @@ All structured outputs must include:
 - Schema version
 - AGENTS.md version or commit hash used
 - Analysis timestamp
+- The evidence coverage (measured, unknown, or unavailable) for any metric
 
 ---
 
@@ -629,17 +760,46 @@ The detailed method is in `docs/RESOURCE-METHODOLOGY.md`; CodeCarbon limits are
 in `docs/CODECARBON.md`; AI accounting and the CLEER handoff are in
 `docs/AI-RESOURCE-ACCOUNTING.md`; privacy is in `docs/RESOURCE-PRIVACY.md`.
 
+## Agent learning and continuity
+
+`AGENTS.md` is stateless: it is re-read at the start of each session and is not a
+memory store. Durable learning is shared through the repository, not through
+chat history.
+
+- **Read** `docs/AGENT-LEARNINGS.md` at the start of a task when it exists.
+- **Write** a short entry after a task when you learned something reusable and
+  verified: a command that works, a failure mode, a source of truth, or a
+  correction to a previous assumption.
+- **Record** date, scope, lesson, evidence, confidence, and a review-after date.
+- **Do not store** secrets, tokens, private repository names, prompts,
+  transcripts, personal data, or unverified guesses.
+- **Do not treat** a learning as policy. `AGENTS.md` and explicit human
+  instructions override it. Re-verify older entries and delete the ones that are
+  wrong.
+- **Share** by committing the learning file. Do not rely on one agent's context
+  being available to another.
+
+Use a dated handover (like OCC's `docs/handover/` files) when a multi-step task
+leaves work in progress; the handover should say what is done, what is not done,
+and what must not be lost.
+
 ## Contact and escalation
 
-Defer to maintainer contact defined in the repository.
+Defer to the contact channels defined in the repository:
 
-If none exists:
-- Recommend opening a focused issue
-- Clearly state the compliance or sustainability risk
+- **Security reports:** use GitHub private vulnerability reporting as documented
+  in `SECURITY.md`. Do not invent an email address.
+- **Conduct reports:** use the contact method in `CODE_OF_CONDUCT.md` when it
+  is documented. If it is still a placeholder, open a minimal issue asking for a
+  private channel instead of inventing one.
+- **Everything else:** open a focused issue.
+
+If no channel exists, recommend opening a focused issue and state the compliance
+or sustainability risk. Do not publish a private email address or personal data.
 
 ### Escalation for conflicting guidance
 If this file conflicts with:
-- Repository-specific agents.md
+- Repository-specific AGENTS.md
 - Organization policy
 - Upstream fork requirements
 
