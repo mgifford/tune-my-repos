@@ -112,6 +112,22 @@ class GitHubAnalyzer {
     }
 
     /**
+     * Repository facts used by the deterministic starter templates and the UI.
+     * These are copied from the metadata response, not inferred.
+     */
+    buildRepositoryMeta(repoData = {}) {
+        return {
+            description: (repoData.description || '').trim(),
+            homepage: (repoData.homepage || '').trim(),
+            license: repoData.license?.spdx_id || '',
+            language: repoData.language || '',
+            topics: Array.isArray(repoData.topics) ? [...repoData.topics] : [],
+            default_branch: repoData.default_branch || 'main',
+            has_pages: Boolean(repoData.has_pages)
+        };
+    }
+
+    /**
      * Adoption context from repository metadata. These values are displayed
      * and used only for the community-reach sort; they must never be folded
      * into the maturity level. OCC's v2 methodology reaches the same
@@ -456,6 +472,7 @@ class GitHubAnalyzer {
             result.updated_at = repoData.updated_at || null;
             result.default_branch = repoData.default_branch || 'main';
             result.community = this.buildCommunityContext(repoData);
+            result.repository_meta = this.buildRepositoryMeta(repoData);
             if (repoData.parent) {
                 result.fork_upstream = repoData.parent.full_name;
                 result.fork_status = 'unknown';

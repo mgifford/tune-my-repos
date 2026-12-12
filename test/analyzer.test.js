@@ -337,3 +337,25 @@ test('analyzer: wildcard Disallow is reported as a crawling block', async () => 
   }
   assert.ok(result.findings.some(f => f.title === 'robots.txt blocks all crawling'));
 });
+
+test('analyzer: repository metadata is copied for starter templates', () => {
+  const analyzer = new GitHubAnalyzer();
+  const meta = analyzer.buildRepositoryMeta({
+    description: 'A project',
+    homepage: 'https://example.test',
+    license: { spdx_id: 'MIT' },
+    language: 'JavaScript',
+    topics: ['one'],
+    default_branch: 'main',
+    has_pages: true
+  });
+  assert.deepEqual(meta, {
+    description: 'A project',
+    homepage: 'https://example.test',
+    license: 'MIT',
+    language: 'JavaScript',
+    topics: ['one'],
+    default_branch: 'main',
+    has_pages: true
+  });
+});

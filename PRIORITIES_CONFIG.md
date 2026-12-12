@@ -4,7 +4,7 @@ This document explains how to customize which findings are shown prominently for
 
 ## Overview
 
-By default, the tool shows the top 5 findings for each repository, with additional findings available in a collapsible "View more issues" section. You can customize:
+By default, the tool shows the top 5 findings for each repository, with additional findings available in a collapsible "View more issues" section. Findings are labelled **P1, P2, …** in the same priority order, and expanded findings keep the numbering. You can customize:
 
 1. **Which findings appear in the top section** - by setting priority numbers
 2. **How many findings to show** - by changing `top_findings_count`
