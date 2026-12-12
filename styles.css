@@ -796,6 +796,16 @@ footer a:hover {
     .findings-summary-toggle {
         color: var(--link);
     }
+
+    /* The loading text and spinner use the light primary blue, which is
+       too dark on the dark background (WCAG 1.4.3). */
+    #loadingSection p {
+        color: var(--link);
+    }
+
+    .spinner {
+        border-top-color: var(--link);
+    }
 }
 .visually-hidden {
     position: absolute !important;
