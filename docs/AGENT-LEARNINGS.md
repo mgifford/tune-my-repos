@@ -37,6 +37,19 @@ available to the next query.
 
 ## Entries
 
+### 2026-12-11 — Deterministic starters beat AI for boilerplate
+- Scope: `templates.js`, recommendation actions.
+- Lesson: common governance files can be generated from repository facts
+  (name, branch, license, detected stack) with TODOs for commands, contacts,
+  versions, and claims. This is deterministic and works without AI; the AI
+  prompt can include the starter as a base for customization. Never template
+  LICENSE or invent a contact.
+- Evidence: `templates.js`, `test/templates.test.js`, and the "Copy starter
+  file" button in `app.js`.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
 ### 2026-12-11 — robots.txt and sitemap.xml are site-level, not page-level
 - Scope: `analyzer.js`, SEO/AEO checks.
 - Lesson: `robots.txt` lives at the origin root, while `sitemap.xml` may be

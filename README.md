@@ -33,7 +33,8 @@ This tool evaluates repositories against established compliance, security, acces
 - **Dependency manifest detection** - Identifies dependency manifests; vulnerability scanning is reported as a limitation, not performed
 - **CI visibility** - Checks whether workflows exist; it does not measure coverage or verify that tests run on every trigger
 - **Smart caching** - Results are cached for 1 hour per target; account scans also use a 24-hour per-repository cache
-- **Collapsible findings** - Top 5 findings shown prominently, with all others accessible via expandable section
+- **Prioritized checklist** - Findings are ordered P1, P2, … using `priorities.json` and severity; the top five are visible, the rest expandable
+- **Deterministic starter files** - For common governance files, a **Copy starter file** button copies a repo-aware template with TODO markers; no AI is required. The AI prompt includes the same starter as a base.
 - **Configurable priorities** - Customize which findings appear first using `priorities.json` (see [PRIORITIES_CONFIG.md](PRIORITIES_CONFIG.md))
 - **Export options** - Download results as JSON, Markdown, or CSV
 - **Debug mode** - Enhanced error logging and debugging (press `Ctrl+Shift+D` to toggle)
@@ -126,6 +127,35 @@ All evaluations follow the rules defined in [AGENTS.md](AGENTS.md), which includ
 - **Markdown** - GitHub Issues or discussion format
 - **CSV** - Spreadsheet summary of repositories, maturity, and issue counts
 
+### Prioritized checklist and starter files
+
+Each result card is a prioritised checklist. P1 is the first item to address;
+the ranking comes from `priorities.json`, then severity. The same rank is kept
+when additional findings are expanded, so the checklist remains readable.
+
+For common governance files, the tool offers **Copy starter file**:
+a deterministic, repo-aware template that needs no AI. Starters are available
+for:
+
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md` (adopts Contributor Covenant 2.1 by reference)
+- `SECURITY.md` (GitHub private reporting; no invented email)
+- `README.md` (purpose, audience, scope, setup, license, AI disclosure)
+- `CHANGELOG.txt`
+- `SUSTAINABILITY.md`
+- `ACCESSIBILITY.md` (uses the detected stack and infrastructure)
+- `.github/PULL_REQUEST_TEMPLATE.md`
+- `.github/ISSUE_TEMPLATE/bug_report.md`
+
+The templates use only repository facts already in the analysis: repository
+name, default branch, description, license, language, topics, and detected
+accessibility context. Anything unverifiable is a `TODO`, not a guess. The
+license itself is never templated; that is a legal decision.
+
+The **Copy AI Prompt** button for these findings includes the starter text as a
+base and asks the AI to adapt it, keep the TODOs that need a human decision, and
+avoid inventing commands, contacts, versions, or measurements.
+
 ### Community signals (adoption context)
 
 Each result can show a small adoption-context line: stars, forks, watchers
@@ -176,7 +206,8 @@ type="image/svg+xml" href="/favicon.svg">`) with a PNG/ICO fallback and an
 
 - **index.html** - Main web interface (repository analysis)
 - **analyzer.js** - Core analysis logic (repository classification, governance checks)
-- **analyzer-helpers.js** - Deterministic helpers for technology detection, README topic suggestions, and result sorting
+- **analyzer-helpers.js** - Deterministic helpers for technology detection, README topic suggestions, result sorting, and page metadata
+- **templates.js** - Deterministic starter-file templates used by the copy buttons and as AI prompt bases
 - **app.js** - UI interactions and result rendering
 - **maintenance.html** - Maintenance control plane dashboard (security visibility, Dependabot status)
 - **maintenance.js** - Maintenance dashboard rendering and rollup loading

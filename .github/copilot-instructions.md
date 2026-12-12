@@ -24,7 +24,8 @@ This tool analyzes GitHub repositories against open source best-practice standar
 |---|---|
 | `index.html` | Entry point — loads classic scripts with `<script src="...">` |
 | `analyzer.js` | Core logic: repo classification, governance checks, fork analysis |
-| `analyzer-helpers.js` | Deterministic helpers: technology/infrastructure detection, README topic suggestions, result sorting |
+| `analyzer-helpers.js` | Deterministic helpers: technology/infrastructure detection, README topic suggestions, result sorting, page metadata |
+| `templates.js` | Deterministic starter-file templates for CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, CHANGELOG, SUSTAINABILITY, ACCESSIBILITY, README, and PR/issue templates. Used by the copy buttons and as AI prompt bases. |
 | `app.js` | UI rendering, event handling, caching orchestration, debug mode |
 | `styles.css` | Responsive layout with dark-mode support |
 | `cache.js` | localStorage-backed 1-hour result cache for a single target; `repo-cache.cjs` adds a 24-hour per-repository cache during account scans |

@@ -310,7 +310,8 @@ fields, not by duplicating prose.
    - One-paragraph justification
 
 2. **Prioritized recommendations**
-   For each recommendation:
+   List them in priority order and number them P1, P2, … so the checklist is
+   unambiguous. For each recommendation:
    - Title
    - Why it matters
    - Exact action
@@ -445,6 +446,21 @@ Do not make changes automatically. Recommend with context.
 
 ## Documentation quality standards
 
+### Deterministic starter files
+
+When a missing file has a safe, generic default — for example
+`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.txt`,
+`SUSTAINABILITY.md`, or a pull-request template — prefer a deterministic
+starter generated from verifiable repository facts (name, default branch,
+license, detected stack). No AI is required for the default.
+
+- Leave a clear `TODO` for commands, contacts, versions, release dates, and
+  claims that cannot be verified.
+- Never invent an email address, a command, a measurement, or a release.
+- Never generate a LICENSE as a starter; license choice is a legal decision.
+- AI may adapt a starter, but the prompt must include the starter and say to
+  keep the TODOs that need human input.
+
 ### Markdown output
 
 When an agent generates or updates a Markdown file (README, SECURITY,
@@ -560,6 +576,7 @@ When requested, provide findings in:
     {
       "category": "governance|security|testing|documentation|accessibility|sustainability|seo",
       "severity": "critical|important|recommended|optional",
+      "priority": "P1|P2|... (optional display order)",
       "title": "string",
       "description": "string",
       "why_it_matters": "string (specific to this finding)",
