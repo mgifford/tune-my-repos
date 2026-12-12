@@ -628,6 +628,30 @@ footer a:hover {
     gap: calc(var(--spacing) / 2);
 }
 
+.findings-label {
+    margin: 0 0 calc(var(--spacing) / 2);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.priority-tag {
+    display: inline-block;
+    min-width: 2.1em;
+    padding: 0.05em 0.4em;
+    margin-right: 0.25em;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    vertical-align: 0.1em;
+}
+
 .finding-why {
     margin: 0;
     color: var(--text-secondary);

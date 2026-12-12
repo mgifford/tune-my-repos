@@ -697,12 +697,21 @@ function displayOverallStats(results) {
     document.getElementById('totalImportant').textContent = totalImportant;
 }
 
-function createFindingItem(finding, result) {
+function createFindingItem(finding, result, rank = 0) {
     const findingItem = document.createElement('div');
     findingItem.className = 'finding-item';
 
     const findingText = document.createElement('div');
     findingText.className = 'finding-text';
+    if (rank > 0) {
+        const priority = document.createElement('span');
+        priority.className = 'priority-tag';
+        priority.textContent = `P${rank}`;
+        priority.setAttribute('aria-label', `Priority ${rank}`);
+        priority.title = `Priority ${rank}`;
+        findingText.appendChild(priority);
+        findingText.appendChild(document.createTextNode(' '));
+    }
     const title = document.createElement('strong');
     title.textContent = finding.title;
     findingText.appendChild(title);
@@ -799,8 +808,13 @@ function createRepoCard(result) {
         const findingsList = document.createElement('div');
         findingsList.className = 'findings-summary';
 
-        topFindings.forEach(finding => {
-            findingsList.appendChild(createFindingItem(finding, result));
+        const checklistLabel = document.createElement('p');
+        checklistLabel.className = 'findings-label';
+        checklistLabel.textContent = 'Prioritized checklist (P1 first)';
+        card.appendChild(checklistLabel);
+
+        topFindings.forEach((finding, index) => {
+            findingsList.appendChild(createFindingItem(finding, result, index + 1));
         });
 
         card.appendChild(findingsList);
@@ -817,8 +831,8 @@ function createRepoCard(result) {
 
             const additionalFindings = document.createElement('div');
             additionalFindings.className = 'findings-summary additional-findings';
-            sortedFindings.slice(topCount).forEach(finding => {
-                additionalFindings.appendChild(createFindingItem(finding, result));
+            sortedFindings.slice(topCount).forEach((finding, index) => {
+                additionalFindings.appendChild(createFindingItem(finding, result, topCount + index + 1));
             });
 
             details.appendChild(additionalFindings);
@@ -960,13 +974,38 @@ function withGitHubMarkdown(prompt) {
     return `${prompt}\n\nFormat requirements: ${GITHUB_MARKDOWN_INSTRUCTION}`;
 }
 
-function promptButton(prompt, label) {
+function getTemplate(finding, result) {
+    return window.Templates?.buildTemplate
+        ? window.Templates.buildTemplate(finding, result)
+        : null;
+}
+
+function clipboardButton(text, label, kind = 'prompt', buttonLabel = '📋 Copy AI Prompt', hiddenLabel = '') {
     // The handler is inline for now, so escape backslashes, quotes, and newlines.
-    const escaped = String(prompt)
+    const escaped = String(text)
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
         .replace(/\r?\n/g, '\\n');
-    return `<button class="action-btn" type="button" onclick="copyToClipboard('${escaped}'); return false;">📋 Copy AI Prompt<span class="visually-hidden"> for ${label}</span></button>`;
+    const hidden = hiddenLabel || ` for ${label}`;
+    return `<button class="action-btn" type="button" title="${kind === 'template' ? 'Copy a deterministic starter file; review the TODOs.' : 'Copy a prompt for an AI assistant.'}" onclick="copyToClipboard('${escaped}', '${kind}'); return false;">${buttonLabel}<span class="visually-hidden">${hidden}</span></button>`;
+}
+
+function promptButton(prompt, label) {
+    return clipboardButton(prompt, label, 'prompt', '📋 Copy AI Prompt', ` for ${label}`);
+}
+
+function templateButton(finding, result) {
+    const template = getTemplate(finding, result);
+    if (!template) return '';
+    return clipboardButton(template.content, template.filename, 'template', '📋 Copy starter file', ` for ${template.filename} (no AI)`);
+}
+
+function aiPromptFor(finding, prompt, result) {
+    const template = getTemplate(finding, result);
+    const base = template
+        ? `${prompt}\n\nStart from this deterministic starter file and adapt it to the repository. Keep the TODO markers that need human input; do not invent commands, contacts, versions, or measurements.\n\n${template.content}`
+        : prompt;
+    return withGitHubMarkdown(base);
 }
 
 function getActionLink(finding, repoUrl, result = null) {
@@ -980,7 +1019,7 @@ function getActionLink(finding, repoUrl, result = null) {
             return `<a href="https://github.com/${owner}/${repo}/community/license/new?branch=${branch}" target="_blank" class="action-btn" rel="noopener">📄 Add License</a> (GitHub makes this easy)`;
 
         case 'Missing CODE_OF_CONDUCT.md': {
-            const cocPrompt = withGitHubMarkdown(`Create a CODE_OF_CONDUCT.md file for ${repoUrl} using the Contributor Covenant template. Include:
+            const cocPrompt = aiPromptFor(finding, `Create a CODE_OF_CONDUCT.md file for ${repoUrl} using the Contributor Covenant template. Include:
 - A welcoming and inclusive statement
 - Standards for behavior (Be Respectful, Be Professional, Be Considerate)
 - Examples of unacceptable behavior
@@ -989,28 +1028,28 @@ function getActionLink(finding, repoUrl, result = null) {
 - Enforcement process and consequences
 - How to report concerns. Use the project's documented contact method, or state that reports go to the maintainers through GitHub when no private channel exists. Do not invent an email address.
 
-Base it on the Contributor Covenant 2.1: https://www.contributor-covenant.org/version/2/1/code_of_conduct/`);
+Base it on the Contributor Covenant 2.1: https://www.contributor-covenant.org/version/2/1/code_of_conduct/`, result);
             return `
                 <a href="https://www.contributor-covenant.org/version/2/1/code_of_conduct/" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">CODE_OF_CONDUCT.md</span> Guide</a>
-                ${promptButton(cocPrompt, 'CODE_OF_CONDUCT.md')} ${createFile('CODE_OF_CONDUCT.md', 'CODE_OF_CONDUCT.md')}
+                ${templateButton(finding, result)} ${promptButton(cocPrompt, 'CODE_OF_CONDUCT.md')} ${createFile('CODE_OF_CONDUCT.md', 'CODE_OF_CONDUCT.md')}
             `;
         }
 
         case 'Missing SECURITY.md': {
-            const securityPrompt = withGitHubMarkdown(`Create a SECURITY.md file for ${repoUrl} that includes:
+            const securityPrompt = aiPromptFor(finding, `Create a SECURITY.md file for ${repoUrl} that includes:
 - Supported versions, or state clearly that the project has no versioned releases and is continuously deployed from the default branch
 - How to report vulnerabilities privately through GitHub's private vulnerability reporting (Security tab)
 - What to include in a report and what never to include (credentials, tokens, private data)
 - The security update process and disclosure expectations
 - Scope: browser-side code, GitHub Actions workflows, and local token handling
 
-Do not invent an email address. If the project publishes a security email, include it; otherwise state that GitHub private vulnerability reporting is the supported channel.`);
+Do not invent an email address. If the project publishes a security email, include it; otherwise state that GitHub private vulnerability reporting is the supported channel.`, result);
             return `<a href="https://docs.github.com/en/code-security/getting-started/adding-a-security-policy-to-your-repository" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">SECURITY.md</span> Guide</a>
-                    ${promptButton(securityPrompt, 'SECURITY.md')} ${createFile('SECURITY.md', 'SECURITY.md')}`;
+                    ${templateButton(finding, result)} ${promptButton(securityPrompt, 'SECURITY.md')} ${createFile('SECURITY.md', 'SECURITY.md')}`;
         }
 
         case 'Missing CONTRIBUTING.md': {
-            const contributingPrompt = withGitHubMarkdown(`Create a comprehensive CONTRIBUTING.md file for the ${repoUrl} repository. It should include:
+            const contributingPrompt = aiPromptFor(finding, `Create a comprehensive CONTRIBUTING.md file for the ${repoUrl} repository. It should include:
 - How to set up the development environment
 - Coding standards and style guidelines
 - How to submit changes (pull request process)
@@ -1019,20 +1058,20 @@ Do not invent an email address. If the project publishes a security email, inclu
 - Code review process
 - Community guidelines and communication channels
 
-Tailor the content to match the project type and tech stack. Make it welcoming and clear for new contributors. It should clearly welcome people with disabilities as valuable contributors. It should be inspired by https://gitlab.com/tgdp/templates/-/blob/main/CONTRIBUTING.md`);
+Tailor the content to match the project type and tech stack. Make it welcoming and clear for new contributors. It should clearly welcome people with disabilities as valuable contributors. It should be inspired by https://gitlab.com/tgdp/templates/-/blob/main/CONTRIBUTING.md`, result);
             return `<a href="https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">CONTRIBUTING.md</span> Guide</a>
-            ${promptButton(contributingPrompt, 'CONTRIBUTING.md')}${createFile('CONTRIBUTING.md', 'CONTRIBUTING.md', '📖')}`;
+            ${templateButton(finding, result)} ${promptButton(contributingPrompt, 'CONTRIBUTING.md')}${createFile('CONTRIBUTING.md', 'CONTRIBUTING.md', '📖')}`;
         }
 
         case 'Missing README': {
-            const readmePrompt = withGitHubMarkdown(`Create a comprehensive README.md file for the ${repoUrl} repository. It should include:
+            const readmePrompt = aiPromptFor(finding, `Create a comprehensive README.md file for the ${repoUrl} repository. It should include:
 - What the project does
 - How to get started installing this project
 - How to get involved
 
-Tailor the content to match the project type and tech stack. Make it welcoming and clear. It should be inspired by https://github.com/banesullivan/README`);
+Tailor the content to match the project type and tech stack. Make it welcoming and clear. It should be inspired by https://github.com/banesullivan/README`, result);
             return `<a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" class="action-btn" rel="noopener">📚 View <span class="visually-hidden">README</span> Guide</a>
-            ${promptButton(readmePrompt, 'README')} ${createFile('README.md', 'README.md', '📖')}`;
+            ${templateButton(finding, result)} ${promptButton(readmePrompt, 'README')} ${createFile('README.md', 'README.md', '📖')}`;
         }
 
         case 'Missing repository description':
@@ -1046,10 +1085,10 @@ Tailor the content to match the project type and tech stack. Make it welcoming a
 
         case 'Missing CHANGELOG.txt':
         case 'Missing CHANGELOG.md': {
-            const changelogPrompt = withGitHubMarkdown(`Create a CHANGELOG.txt file for ${repoUrl}. Use a simple, scannable structure with a title section and dated entries.
+            const changelogPrompt = aiPromptFor(finding, `Create a CHANGELOG.txt file for ${repoUrl}. Use a simple, scannable structure with a title section and dated entries.
 Group changes under Added, Changed, Deprecated, Removed, Fixed, and Security.
-Use the real version numbers, dates, and changes from the repository history. Do not invent releases or dates; if the history is unavailable, write "Unreleased" and list the known changes.`);
-            return `${promptButton(changelogPrompt, 'CHANGELOG.txt')} ${createFile('CHANGELOG.txt', 'CHANGELOG.txt', '📋')}`;
+Use the real version numbers, dates, and changes from the repository history. Do not invent releases or dates; if the history is unavailable, write "Unreleased" and list the known changes.`, result);
+            return `${templateButton(finding, result)} ${promptButton(changelogPrompt, 'CHANGELOG.txt')} ${createFile('CHANGELOG.txt', 'CHANGELOG.txt', '📋')}`;
         }
 
         case 'Missing ACCESSIBILITY.md': {
@@ -1057,26 +1096,36 @@ Use the real version numbers, dates, and changes from the repository history. Do
             const stack = (context.stack || []).join(', ') || 'technology not detected';
             const infrastructure = (context.infrastructure || []).join(', ') || 'hosting and CI not detected';
             const guidance = (context.guidance || []).join(' ');
-            const accessibilityPrompt = withGitHubMarkdown(`Create an ACCESSIBILITY.md file for ${repoUrl}. This repository is detected as: ${context.applicability || 'unknown'}.
+            const accessibilityPrompt = aiPromptFor(finding, `Create an ACCESSIBILITY.md file for ${repoUrl}. This repository is detected as: ${context.applicability || 'unknown'}.
 Detected technology: ${stack}.
 Detected infrastructure: ${infrastructure}.
 Cover the following, adapted to that technology:
 ${guidance || 'State whether the repository has a user-facing UI, record the WCAG 2.2 AA target, and list the checks performed.'}
 
-Record the conformance status as target, partial, or unknown. Do not claim conformance that was not tested.`);
-            return `<a href="https://github.com/mgifford/ACCESSIBILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View ACCESSIBILITY.md Template</a> ${promptButton(accessibilityPrompt, 'ACCESSIBILITY.md')} ${createFile('ACCESSIBILITY.md', 'ACCESSIBILITY.md')}`;
+Record the conformance status as target, partial, or unknown. Do not claim conformance that was not tested.`, result);
+            return `<a href="https://github.com/mgifford/ACCESSIBILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View ACCESSIBILITY.md Template</a> ${templateButton(finding, result)} ${promptButton(accessibilityPrompt, 'ACCESSIBILITY.md')} ${createFile('ACCESSIBILITY.md', 'ACCESSIBILITY.md')}`;
         }
 
         case 'Missing SUSTAINABILITY.md': {
-            const sustainabilityPrompt = withGitHubMarkdown(`Create a SUSTAINABILITY.md file for ${repoUrl}. It should:
+            const sustainabilityPrompt = aiPromptFor(finding, `Create a SUSTAINABILITY.md file for ${repoUrl}. It should:
 - State the scope and ownership of sustainability decisions
 - Separate local process energy, remote inference energy, GitHub Actions runtime, and GitHub API request counts
 - Say that missing data is not zero and that a partial estimate is not a total
 - Keep claims evidence-based and avoid a single, unsupported sustainability score
 - Include a short pull-request checklist for new dependencies, external scripts, and AI usage
 
-Do not invent measurements, environmental claims, or coefficients.`);
-            return `<a href="https://github.com/mgifford/SUSTAINABILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View SUSTAINABILITY.md Template</a> ${promptButton(sustainabilityPrompt, 'SUSTAINABILITY.md')} ${createFile('SUSTAINABILITY.md', 'SUSTAINABILITY.md')}`;
+Do not invent measurements, environmental claims, or coefficients.`, result);
+            return `<a href="https://github.com/mgifford/SUSTAINABILITY.md" target="_blank" class="action-btn" rel="noopener">📋 View SUSTAINABILITY.md Template</a> ${templateButton(finding, result)} ${promptButton(sustainabilityPrompt, 'SUSTAINABILITY.md')} ${createFile('SUSTAINABILITY.md', 'SUSTAINABILITY.md')}`;
+        }
+
+        case 'Missing pull request template': {
+            const prPrompt = aiPromptFor(finding, `Create a .github/PULL_REQUEST_TEMPLATE.md for ${repoUrl}. Include what changed, why, testing, accessibility checks, and a short checklist. Keep the starter's TODO markers where a human must add project-specific details.`, result);
+            return `${templateButton(finding, result)} ${promptButton(prPrompt, 'pull request template')} ${createFile('.github/PULL_REQUEST_TEMPLATE.md', 'Pull request template')}`;
+        }
+
+        case 'Missing issue templates': {
+            const issuePrompt = aiPromptFor(finding, `Create issue templates for ${repoUrl}, starting with a bug report at .github/ISSUE_TEMPLATE/bug_report.md. Ask for reproduction steps, expected behavior, environment, and redacted context. Keep the starter's TODO markers.`, result);
+            return `${templateButton(finding, result)} ${promptButton(issuePrompt, 'issue templates')} ${createFile('.github/ISSUE_TEMPLATE/bug_report.md', 'Bug report template')}`;
         }
 
         default:
@@ -1084,9 +1133,12 @@ Do not invent measurements, environmental claims, or coefficients.`);
     }
 }
 
-function copyToClipboard(text) {
+function copyToClipboard(text, kind = 'prompt') {
     navigator.clipboard.writeText(text).then(() => {
-        showInfo('Prompt copied to clipboard! Paste it into your AI assistant. It asks for GitHub Flavored Markdown.');
+        const message = kind === 'template'
+            ? 'Starter file copied. Review every TODO before committing; no AI was used.'
+            : 'Prompt copied to clipboard! Paste it into your AI assistant. It asks for GitHub Flavored Markdown.';
+        showInfo(message);
     }).catch(err => {
         console.error('Failed to copy:', err);
     });
