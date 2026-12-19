@@ -1,5 +1,7 @@
 # Agent learnings
 
+**Last reviewed:** 2026-12-19 against `main` at `5e89aa1`.
+
 Durable, evidence-based notes shared between agent sessions. This file is
 **not policy**; [AGENTS.md](../AGENTS.md) and explicit human instructions
 override it.
@@ -35,7 +37,35 @@ available to the next query.
 - Status: current | superseded | wrong
 ```
 
+## Review log
+
+- **2026-12-19** — Reviewed all entries against `main` at `5e89aa1`, re-checked their
+  evidence and opened focused issues for the two unresolved lessons
+  ([#179](https://github.com/mgifford/tune-my-repos/issues/179) token configuration, [#180](https://github.com/mgifford/tune-my-repos/issues/180) dynamic-state accessibility coverage). One
+  correction: the 2026-12-11 contrast entry covered the rendered results view
+  only; the loading state still failed. Added the 2026-12-19 entry below.
+  No secrets or private data were recorded.
+
 ## Entries
+
+### 2026-12-19 — Dynamic loading state was missing from contrast checks
+- Scope: accessibility, `styles.css`, site check, colour contrast.
+- Lesson: a clean axe run on the idle page and the rendered results view did
+  not cover the visible loading state. `#loadingSection p` used
+  `--primary-color` (`#0969da`) on the dark background (`#0d1117`) — 3.64:1 at
+  16px normal weight. The fix is a per-element dark override to `var(--link)`
+  for `#loadingSection p` and the spinner top border; do not change the global
+  primary token because it is also a button background. Test every state in
+  which a colour can appear, including loading and progress, in light and dark.
+  The PR site check passed before this fix because it never triggers analysis.
+- Evidence: Accessibility Insights for Web 2.49.0 / axe-core 4.11.3 on
+  `https://mgifford.github.io/tune-my-repos/?u=gsa`, element `#progressText`
+  (3.64:1); [PR #170](https://github.com/mgifford/tune-my-repos/pull/170), commit `389a7f7`; `styles.css` dark-mode block; local
+  axe-core 4.11.3 with `#loadingSection` shown reports zero violations in
+  light and dark. Tracking: [#180](https://github.com/mgifford/tune-my-repos/issues/180).
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current
 
 ### 2026-12-11 — Deterministic starters beat AI for boilerplate
 - Scope: `templates.js`, recommendation actions.
@@ -137,22 +167,24 @@ available to the next query.
 - Evidence: axe runs on `index.html` with rendered result cards; `styles.css`
   tokens and dark-mode overrides; `test/analyzer-helpers.test.js` covers sorting,
   not axe.
+- Correction: this entry covered the rendered results view only. The loading
+  state still failed until PR #170; see the 2026-12-19 entry.
 - Confidence: high
 - Review after: 2027-03-31
-- Status: current
+- Status: current (scope corrected 2026-12-19)
 
 ### 2026-12-11 — Local token configuration is still not wired
 - Scope: `config.js`, `env-loader.js`, `app.js`.
 - Lesson: `config.js` declares `const CONFIG`, but `getGitHubToken()` reads
   `window.CONFIG`, which is undefined for a top-level `const`. A token placed in
   `config.js` is ignored, and `.env` loading also fails when `config.js` exists.
-  This was reported in the review but not fixed in the recommendation/UI change.
+  This was reported in the review but not fixed in the recommendation/UI change; filed as [#179](https://github.com/mgifford/tune-my-repos/issues/179).
 - Evidence: browser evaluation showed `typeof CONFIG === "object"` and
   `window.CONFIG === "undefined"`; `getGitHubToken()` returned `""` after
   setting `CONFIG.GITHUB_TOKEN`.
 - Confidence: high
 - Review after: 2027-03-31
-- Status: current (open bug)
+- Status: current (open bug; re-verified 2026-12-19, tracking [#179](https://github.com/mgifford/tune-my-repos/issues/179))
 
 ### 2026-12-11 — OCC has no AGENTS.md
 - Scope: mgifford/occ.
