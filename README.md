@@ -18,10 +18,15 @@ This tool evaluates repositories against established compliance, security, acces
 ## Features
 
 - **Repository classification** - Automatically identifies repo type (library, webapp, CLI, docs, etc.)
+- **Shared repository evidence** - Records versioned observations with identity, source, date, method, confidence, limitations and freshness under `schema_version` 1.0
+- **Evidence collection profiles** - Basic keeps scans light; Detailed adds bounded contribution-policy and activity evidence for one repository at a time
 - **Fork analysis** - Detects forks and reports the upstream; ahead/behind counts are a known limitation
 - **Governance evaluation** - Checks LICENSE, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, CHANGELOG.txt, ACCESSIBILITY.md, and SUSTAINABILITY.md
 - **Technology-aware accessibility** - Recommends ACCESSIBILITY.md with guidance for the detected stack and infrastructure (it does not claim WCAG conformance)
-- **Organization-level governance** - Detects inherited files from organization `.github` repositories (e.g., `https://github.com/chaoss/.github`)
+- **Correct governance inheritance** - Uses GitHub's explicit community-health allowlist and a public organization `.github` repository; a LICENSE, CHANGELOG or SUSTAINABILITY policy is not inherited
+- **License evidence** - Keeps GitHub SPDX metadata, license file locations, heuristic text candidates, REUSE structure, multiple-license indicators and disagreements separate; `NOASSERTION` is not treated as no license
+- **Contribution licensing evidence** - Distinguishes required, optional, negated, mentioned, not detected, unknown and conflicting CLA, DCO and sign-off wording without a legal assessment
+- **Human and automated activity** - In Detailed mode, records bounded latest human/automated commit dates, 12-month activity, contributor concentration, release cadence and bot-identification limits
 - **About box metadata** - Validates repository description, website, and topics for better discoverability
 - **README topic suggestions** - Suggests GitHub topics from README keywords when the About box has no topics (public READMEs; private repositories fall back to the generic recommendation)
 - **Community signals (adoption context)** - Shows stars, forks, watchers, and (single-repo only) contributors separately from maturity, with a transparent community-reach sort
@@ -32,11 +37,11 @@ This tool evaluates repositories against established compliance, security, acces
 - **Explained recommendations** - Findings include a "Why this matters" line, not only a file name
 - **Dependency manifest detection** - Identifies dependency manifests; vulnerability scanning is reported as a limitation, not performed
 - **CI visibility** - Checks whether workflows exist; it does not measure coverage or verify that tests run on every trigger
-- **Smart caching** - Results are cached for 1 hour per target; account scans also use a 24-hour per-repository cache
+- **Smart caching** - Results are cached for 1 hour per target and profile; account scans also use a 24-hour per-repository cache. A failed refresh keeps the previous evidence and marks it stale
 - **Prioritized checklist** - Findings are ordered P1, P2, … using `priorities.json` and severity; the top five are visible, the rest expandable
 - **Deterministic starter files** - For common governance files, a **Copy starter file** button copies a repo-aware template with TODO markers; no AI is required. The AI prompt includes the same starter as a base.
 - **Configurable priorities** - Customize which findings appear first using `priorities.json` (see [PRIORITIES_CONFIG.md](PRIORITIES_CONFIG.md))
-- **Export options** - Download results as JSON, Markdown, or CSV
+- **Export options** - Download results as JSON, Markdown, or CSV, plus an opt-in public, OCC-compatible evidence JSON export
 - **Debug mode** - Enhanced error logging and debugging (press `Ctrl+Shift+D` to toggle)
 
 ## Usage
@@ -54,13 +59,14 @@ This tool evaluates repositories against established compliance, security, acces
    - **Single repo:** Enter `mgifford/tune-my-repos` to analyze one repo
    - **Skip forks:** Check to exclude forked repositories (recommended)
    - **Force refresh:** Check to bypass the 1-hour cache and fetch fresh data
+   - **Evidence collection profile:** Choose **Basic** for metadata and governance checks. Choose **Detailed** for additional contribution-policy and bounded activity evidence. Account scans always use Basic.
 
 3. **Caching behavior:**
-   - Analysis results are automatically cached for **1 hour** per target; account scans also keep each repository for **24 hours**
+   - Analysis results are automatically cached for **1 hour** per target and profile; account scans also keep each repository for **24 hours**
    - A green indicator shows when cached results are being displayed
    - Use "Force refresh" checkbox to bypass cache and fetch fresh data
-   - Cache is stored in browser localStorage and cleared automatically after expiration
-   - Different cache entries for different skipForks settings
+   - Cache is stored in browser localStorage. Different entries are kept for skip-forks and collection-profile settings
+   - An expired or changed entry is not silently discarded. The previous result is kept so a failed refresh can show it as stale, with a clear warning
 
 4. **Debugging and Troubleshooting:**
    - Press `Ctrl+Shift+D` to toggle debug mode
@@ -87,6 +93,11 @@ This tool evaluates repositories against established compliance, security, acces
    - **JSON** - Complete analysis data for further processing
    - **Markdown** - Human-readable report
    - **CSV** - Spreadsheet with repo name, classification, maturity, issue counts
+   - **Export evidence JSON** - Opt-in shared evidence for public repositories only. It includes observations, provenance and bounded excerpts, not credentials or full policy files
+
+   The existing JSON, Markdown and CSV buttons download the current local
+   analysis. If a local token was used, they include private results too. Only
+   **Export evidence JSON** filters to public repositories.
 
 7. **Sort results:** Use the **Sort by** control above the result cards to order
    repositories by last updated (default), name A–Z, maturity (low first),
@@ -108,7 +119,8 @@ This tool evaluates repositories against established compliance, security, acces
 
 This repository does not currently include a separate `analyze.yml` workflow.
 Scheduled account scans use the [Maintenance Control Plane](#maintenance-control-plane)
-below; pull requests run `npm test` and the site check.
+below; pull requests run `npm test`, the shared evidence fixture validation,
+the site check and the browser evidence check.
 
 ## Standards and Compliance
 
@@ -126,6 +138,60 @@ All evaluations follow the rules defined in [AGENTS.md](AGENTS.md), which includ
 - **JSON** - Machine-readable for CI/CD integration
 - **Markdown** - GitHub Issues or discussion format
 - **CSV** - Spreadsheet summary of repositories, maturity, and issue counts
+- **Evidence JSON** - Opt-in, public-only observations and findings compatible with the OCC Atlas import contract
+
+### Shared repository evidence
+
+The evidence layer separates four things that the original checks mixed
+together: collection, normalization, policy interpretation and
+recommendations. Each observation records the repository identity, metric,
+value, state, source URL, observation date, method, confidence, limitations
+and collector version. Findings cite observation IDs and have stable rule IDs.
+Activity counts never change maturity, and a missing measurement is never a
+zero.
+
+The 1.0 contract is documented in
+[docs/REPOSITORY-EVIDENCE.md](docs/REPOSITORY-EVIDENCE.md). The main points:
+
+- `measured`, `partial`, `stale`, `not-measured`, `not-found`,
+  `not-applicable`, `rate-limited`, `permission-denied` and collection errors
+  have distinct meanings.
+- `NOASSERTION` does not mean no license. A `LICENSE` filename does not prove
+  an open-source license.
+- CLA, DCO and sign-off wording is classified with context. A mention,
+  quotation, example or historical note is not a requirement.
+- Contributor concentration includes its numerator, denominator, sample,
+  period and exclusions. Commit counts do not infer decision authority.
+- A supported organization `.github` default is inherited only when it is on
+  GitHub's allowlist. Repository licenses are never inherited.
+
+Validate the contract and examples:
+
+```bash
+npm run evidence:validate
+```
+
+The sample and the narrow OCC import payload are in
+[fixtures/evidence](fixtures/evidence/README.md). To collect and validate a
+live repository from Node, or summarize a previously collected bundle offline:
+
+```bash
+GITHUB_TOKEN=... node scripts/collect-evidence.cjs owner/repo \
+  --profile=detailed --out=evidence.json --result-out=result.json
+node scripts/summarize-evidence.cjs evidence.json
+```
+
+`--profile=scheduled` is available to a controlled operator for budgeted
+collection; no scheduled evidence workflow is enabled in this phase. The
+offline summarizer makes no network request.
+
+The first nine-repository pilot, including before-and-after false-positive
+results and request counts, is in
+[docs/PILOT-REPORT-2026-12-19.md](docs/PILOT-REPORT-2026-12-19.md). The
+follow-on implementation note for the Atlas is
+[docs/INTEROPERABILITY-ATLAS.md](docs/INTEROPERABILITY-ATLAS.md), and the
+unsubmitted Red Flag Checker drafts are
+[docs/UPSTREAM-PROPOSALS.md](docs/UPSTREAM-PROPOSALS.md).
 
 ### Prioritized checklist and starter files
 
@@ -205,15 +271,26 @@ type="image/svg+xml" href="/favicon.svg">`) with a PNG/ICO fallback and an
 ## Architecture
 
 - **index.html** - Main web interface (repository analysis)
-- **analyzer.js** - Core analysis logic (repository classification, governance checks)
+- **analyzer.js** - Core analysis logic, collectors and request accounting
 - **analyzer-helpers.js** - Deterministic helpers for technology detection, README topic suggestions, result sorting, and page metadata
+- **repository-evidence.js** - Versioned evidence contract helpers: identity, observations, merge, stale retention and OCC payload compatibility
+- **governance-resolution.js** - Explicit GitHub community-health inheritance allowlist and file/link outcome resolver
+- **license-evidence.js** - License file, REUSE, text-candidate and metadata comparison helpers
+- **contribution-policy.js** - Context-aware CLA, DCO, sign-off and inbound/outbound text classification
+- **activity-evidence.js** - Bounded commit, bot-identification, concentration and release evidence
+- **evidence-view.js** - Text-first evidence summaries and Markdown export helpers
 - **templates.js** - Deterministic starter-file templates used by the copy buttons and as AI prompt bases
 - **app.js** - UI interactions and result rendering
+- **policy/repository-evidence.schema.json** - Versioned shared evidence schema
+- **scripts/collect-evidence.cjs** - Shared analyzer CLI for a single repository
+- **scripts/validate-evidence.cjs** - Schema, identity and OCC-compatibility validation
+- **scripts/summarize-evidence.cjs** - Offline reader for a saved bundle
+- **scripts/check-evidence-ui.cjs** - Deterministic browser and axe check for the evidence UI
 - **maintenance.html** - Maintenance control plane dashboard (security visibility, Dependabot status)
 - **maintenance.js** - Maintenance dashboard rendering and rollup loading
 - **favicon.svg** / **favicon-32.png** / **apple-touch-icon.png** - Site icon set (SVG primary, PNG fallback, Apple touch icon)
 - **robots.txt** / **sitemap.xml** - Crawl policy and canonical page list for the published site
-- **styles.css** / **maintenance.css** - Responsive design with dark mode support
+- **styles.css** / **maintenance.css** - Responsive design with dark mode, contrast and forced-colours support
 - **AGENTS.md** - Complete governance rules and standards
 
 All analysis runs client-side using the GitHub REST API. No backend required.
@@ -659,25 +736,33 @@ logs whether a token is present.
 
 ### How does organization-level governance file detection work?
 
-Organizations can maintain governance files (like CODE_OF_CONDUCT.md, CONTRIBUTING.md, SECURITY.md) in a special `.github` repository that are automatically inherited by all repositories in the organization.
+Organizations and personal accounts can put some default community health files in a public repository named `.github`. GitHub uses those defaults for other repositories that do not have their own file of that type. The tool follows GitHub's
+[default community health file documentation](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
+as checked on 2026-12-19.
 
 **Examples:**
 - https://github.com/chaoss/.github - CHAOSS organization-level files
 - https://github.com/civicactions/.github - CivicActions organization-level files
 
 **How tune-my-repos handles this:**
-1. When analyzing a repository, the tool checks if the owner has a `.github` repository
-2. For missing governance files, it checks if they exist in the organization's `.github` repository
-3. If found at the organization level, the file is marked as "inherited" rather than "missing"
-4. Results include a note in the limitations section indicating which files are inherited
+1. It checks the repository tree first, including supported alternate locations and filenames.
+2. If a supported file type is missing locally, it reads one tree from the owner's public `.github` repository. Private `.github` repositories do not supply inherited defaults.
+3. It marks a supported file as **inherited** only when its type is on the explicit allowlist and the file is at a documented location.
+4. It records a README link as **linked external guidance**, not as a repository file or an inherited default.
+5. If the lookup could not run, it reports **not checked** or **lookup failed**. It does not claim the file is missing.
 
-**Benefits:**
-- Avoids false positives for missing governance files
-- Recognizes organization-wide policies
-- Reduces maintenance burden (files managed in one place)
-- Follows GitHub's community health file inheritance feature
+The allowlist includes `ACCESSIBILITY.md`, `CODE_OF_CONDUCT.md`,
+`CONTRIBUTING.md`, `FUNDING.yml`, `SECURITY.md`, `SUPPORT.md`, the documented
+issue, pull request and discussion forms, and `VULNERABILITY_REPORT.yml`
+or `.yaml`. The current checklist evaluates ACCESSIBILITY, CODE_OF_CONDUCT,
+CONTRIBUTING and SECURITY. It also recognises supported alternate locations
+such as `docs/` and nested files in the `.github` repository.
 
-This feature respects GitHub's built-in community health file inheritance, ensuring accurate analysis for organizations with centralized governance.
+**Not inherited: `LICENSE`, `CHANGELOG`, `SUSTAINABILITY.md` or arbitrary
+documentation.** An organization-level LICENSE is useful context, but GitHub
+does not apply it to each repository and this tool does not let it satisfy the
+repository license check. Regression tests cover these boundaries and the
+exact source date of the allowlist.
 
 ## Related Resources
 
@@ -686,6 +771,12 @@ This tool recommends governance files based on open standards:
 - **[ACCESSIBILITY.md template](https://github.com/mgifford/ACCESSIBILITY.md)** - Open standard for project accessibility transparency and WCAG conformance tracking
 - **[SUSTAINABILITY.md template](https://github.com/mgifford/SUSTAINABILITY.md)** - Project instructions for reducing digital emissions and environmental impact
 - **[agents.md](https://agents.md/)** - The agents.md standard for AI agent instructions
+- **[Open Care Commons](https://github.com/mgifford/occ)** - Community Health v2 methodology and evidence exchange
+- **[DPI Ecosystem Atlas](https://github.com/mgifford/dpg-dpi-govstack-map)** - Community health provenance and GitHub enrichment
+- **[OSS Red Flag Checker](https://github.com/dbsystel/oss-red-flag-checker)** - Prior CLA/DCO and contribution-risk checks, reviewed for false-positive lessons
+- **[CHAOSS](https://chaoss.community/)** - Community health metric definitions and context
+- **[REUSE](https://reuse.software/)** - Machine-readable licensing information
+- **[SPDX license list](https://spdx.org/licenses/)** and **[OSI license list](https://opensource.org/licenses/)** - Authoritative license references
 
 ## AI Disclosure
 
@@ -717,7 +808,8 @@ maintainer reviewed and merged.
 The resource-accounting implementation, tests and documentation, and the later
 analyzer/UI changes (result sorting, community signals, README topic
 suggestions, technology-aware accessibility guidance, GitHub Flavored Markdown
-prompt notes, SECURITY.md, and SUSTAINABILITY.md) were developed with an AI coding agent (DeepSeek Harness)
+prompt notes, SECURITY.md, and SUSTAINABILITY.md), and the shared repository
+evidence layer were developed with an AI coding agent (DeepSeek Harness)
 under human review. The analysis is deterministic; the agent did not make live
 AI requests, did not measure resources with AI, and is not part of the runtime
 system. Any future AI-assisted maintenance must follow the task, evidence,

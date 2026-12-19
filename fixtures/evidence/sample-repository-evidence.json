@@ -1,0 +1,370 @@
+{
+  "schema_version": "1.0",
+  "source": "tune-my-repos",
+  "methodology": "tune-my-repos-repository-evidence-1.0",
+  "collected_at": "2026-12-19",
+  "collected_at_time": "2026-12-19T16:00:00.000Z",
+  "collection_profile": "detailed",
+  "collector": {
+    "name": "tune-my-repos",
+    "version": "1.0.0"
+  },
+  "note": "Illustrative, synthetic fixture for schema and OCC import tests. It is not evidence collected from a real repository.",
+  "repositories": [
+    {
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "full_name": "example/community-project",
+      "visibility": "public",
+      "default_branch": "main",
+      "fork": false,
+      "fork_upstream": null,
+      "archived": false,
+      "previous_repository_ids": []
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#license.metadata",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "license.metadata",
+      "value": {
+        "spdx_id": "Apache-2.0",
+        "name": "Apache License 2.0",
+        "key": "apache-2.0",
+        "url": "https://api.github.com/licenses/apache-2.0"
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:00.000Z",
+      "source_url": "https://api.github.com/repos/example/community-project",
+      "commit_sha": null,
+      "method": "github-repository-license-metadata",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "high",
+      "freshness": "fresh",
+      "limitations": [
+        "GitHub license metadata is an identification aid, not a legal assessment of the terms."
+      ],
+      "establishes": "Records the SPDX identifier and name GitHub reported for this repository."
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#license.repository_files",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "license.repository_files",
+      "value": {
+        "paths": ["LICENSE"],
+        "count": 1
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:01.000Z",
+      "source_url": "https://github.com/example/community-project/tree/main",
+      "commit_sha": null,
+      "method": "repository-tree-license-file-scan",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "high",
+      "freshness": "fresh",
+      "limitations": [
+        "Recognized root filenames are evidence of a file, not proof that its text grants an open-source license."
+      ],
+      "establishes": "Records the recognized license-like files at the repository root and their paths."
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#governance.license",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "governance.license",
+      "value": "present",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:02.000Z",
+      "source_url": "https://github.com/example/community-project/blob/main/LICENSE",
+      "commit_sha": null,
+      "method": "repository-tree-governance-file-check",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "high",
+      "freshness": "fresh",
+      "limitations": [],
+      "establishes": "A repository file with the canonical name exists at the recorded path.",
+      "subject": {
+        "type": "file",
+        "locator": "LICENSE",
+        "url": "https://github.com/example/community-project/blob/main/LICENSE"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#contribution.cla_requirement",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "contribution.cla_requirement",
+      "value": "mentioned",
+      "state": "partial",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:03.000Z",
+      "source_url": "https://github.com/example/community-project/blob/main/CONTRIBUTING.md",
+      "commit_sha": null,
+      "method": "contribution-policy-keyword-detection",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "low",
+      "freshness": "fresh",
+      "limitations": [
+        "The mention is in a policy discussion; the current requirement was not established.",
+        "Agreement terms have not been independently reviewed.",
+        "Keyword and clause detection does not establish the legal meaning, scope or adequacy of an agreement."
+      ],
+      "establishes": "Whether a Contributor License Agreement is currently required, optional or merely mentioned",
+      "excerpt": "A Contributor License Agreement (CLA) is mentioned in the contributor guidance.",
+      "sample": {
+        "size": 2,
+        "population": "bounded README and contribution policy documents",
+        "truncated": false,
+        "cap": 8,
+        "excluded_automated": null
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#contribution.dco_requirement",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "contribution.dco_requirement",
+      "value": "not_detected",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:03.000Z",
+      "source_url": "https://github.com/example/community-project/blob/main/CONTRIBUTING.md",
+      "commit_sha": null,
+      "method": "contribution-policy-keyword-detection",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "medium",
+      "freshness": "fresh",
+      "limitations": [
+        "No matching requirement was found in the documented search scope; this does not establish that a sign-off policy is absent from an unread source."
+      ],
+      "establishes": "Whether a Developer Certificate of Origin is currently required, optional or merely mentioned",
+      "sample": {
+        "size": 2,
+        "population": "bounded README and contribution policy documents",
+        "truncated": false,
+        "cap": 8,
+        "excluded_automated": null
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#governance.security",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "governance.security",
+      "value": "inherited",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:04.000Z",
+      "source_url": "https://github.com/example/.github/blob/main/SECURITY.md",
+      "commit_sha": null,
+      "method": "github-community-health-inheritance-allowlist",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "high",
+      "freshness": "fresh",
+      "limitations": [
+        "The file is supplied by the public organization .github repository and is not present in this repository clone.",
+        "Inheritance is based on GitHub's community health file allowlist checked 2026-12-19."
+      ],
+      "establishes": "The public organization .github repository contains a file type on GitHub's community health inheritance allowlist."
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#activity.latest_human_commit",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "activity.latest_human_commit",
+      "value": "2026-12-12",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:05.000Z",
+      "source_url": "https://api.github.com/repos/example/community-project/commits?sha=main&per_page=100",
+      "commit_sha": null,
+      "method": "github-default-branch-commit-sample",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "medium",
+      "freshness": "fresh",
+      "limitations": [
+        "Not a verified identity; classification is based on account and naming indicators.",
+        "Commit counts are sampled activity evidence, not a measure of quality, decision authority or community health."
+      ],
+      "establishes": "Records the newest commit date whose author was not identified as automated.",
+      "sample": {
+        "size": 50,
+        "population": "default-branch commits returned by GitHub REST in the bounded sample",
+        "period_start": "2025-12-19",
+        "period_end": "2026-12-19",
+        "excluded_automated": 7,
+        "truncated": false,
+        "cap": 300
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#activity.contributor_concentration",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "activity.contributor_concentration",
+      "value": {
+        "top_contributor_share": 0.62,
+        "contributors_for_50_percent": 1,
+        "numerator": 31,
+        "denominator": 50,
+        "value": null,
+        "value_meaning": "top contributor commit count divided by included human commits in the observed sample"
+      },
+      "state": "partial",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:05.000Z",
+      "source_url": "https://api.github.com/repos/example/community-project/commits?sha=main&per_page=100",
+      "commit_sha": null,
+      "method": "github-default-branch-commit-sample",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "low",
+      "freshness": "fresh",
+      "limitations": [
+        "The sample is capped and may not represent all human contributions.",
+        "Commit counts are sampled activity evidence, not a measure of quality, decision authority or community health."
+      ],
+      "establishes": "Records the top contributor share and the number of contributors reaching half of included human commits; it does not infer authority.",
+      "sample": {
+        "size": 50,
+        "population": "default-branch commits returned by GitHub REST in the bounded sample",
+        "period_start": "2025-12-19",
+        "period_end": "2026-12-19",
+        "excluded_automated": 7,
+        "truncated": true,
+        "cap": 300
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#activity.release_cadence",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "activity.release_cadence",
+      "value": {
+        "state": "measured",
+        "count_12m": 4,
+        "latest_at": "2026-09-30",
+        "median_interval_days": 91.5,
+        "interval_sample_size": 3,
+        "truncated": false,
+        "cap": 100
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:06.000Z",
+      "source_url": "https://api.github.com/repos/example/community-project/releases?per_page=100",
+      "commit_sha": null,
+      "method": "github-releases-sample",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "medium",
+      "freshness": "fresh",
+      "limitations": [
+        "Release cadence counts GitHub releases only; the documented release channel may be external."
+      ],
+      "establishes": "Records GitHub release counts and intervals in the bounded sample; it does not assert that GitHub is the only release channel."
+    },
+    {
+      "schema_version": "1.0",
+      "observation_id": "github:example/community-project#activity.archived",
+      "repository_id": "github:example/community-project",
+      "repository_url": "https://github.com/example/community-project",
+      "forge_repository_id": 123456789,
+      "metric": "activity.archived",
+      "value": false,
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "collected_at": "2026-12-19T15:58:06.000Z",
+      "source_url": "https://api.github.com/repos/example/community-project",
+      "commit_sha": null,
+      "method": "github-repository-metadata",
+      "methodology_version": "1.0",
+      "collector_version": "1.0.0",
+      "confidence": "high",
+      "freshness": "fresh",
+      "limitations": [
+        "Archived status is repository metadata; historical evidence remains usable after archiving."
+      ],
+      "establishes": "Records whether GitHub marks the repository as archived."
+    }
+  ],
+  "findings": [
+    {
+      "category": "governance",
+      "severity": "recommended",
+      "title": "Review contribution licensing terms",
+      "description": "Contribution guidance mentions a Contributor License Agreement, but the automated search could not establish the current requirement.",
+      "why_it_matters": "A CLA can grant rights, impose obligations and interact with the project license in materially different ways. Mentioning one does not prove a compliance problem or settle which terms apply.",
+      "recommendation": "Identify the agreement, what rights it grants, how contributions are used and the project governance context before drawing a conclusion. Do not accept, reject or assign a license automatically.",
+      "automated": false,
+      "automated_remediation": false,
+      "time_estimate": "1–3 hours",
+      "requires_write_access": false,
+      "rule_id": "governance.cla-review",
+      "rule_version": "1.0",
+      "status": "needs-review",
+      "observation_ids": [
+        "github:example/community-project#contribution.cla_requirement"
+      ],
+      "evidence": [
+        "https://github.com/example/community-project/blob/main/CONTRIBUTING.md"
+      ]
+    }
+  ],
+  "collection": {
+    "profile": "detailed",
+    "started_at": "2026-12-19T15:57:59.000Z",
+    "finished_at": "2026-12-19T15:58:07.000Z",
+    "requests": {
+      "used": 9,
+      "budget_limit": 18,
+      "budget_exhausted": false,
+      "by_endpoint": {
+        "repository-metadata": 1,
+        "repository-tree": 1,
+        "organization-github-metadata": 1,
+        "organization-github-tree": 1,
+        "contributors": 1,
+        "commits": 3,
+        "releases": 1
+      }
+    },
+    "coverage": {
+      "files_in_tree": 42,
+      "truncated_tree": false,
+      "collection_profile": "detailed"
+    }
+  }
+}

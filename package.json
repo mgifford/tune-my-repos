@@ -5,6 +5,10 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "browser:regressions": "node scripts/check-browser-regressions.cjs",
+    "evidence:validate": "node scripts/validate-evidence.cjs fixtures/evidence/sample-repository-evidence.json fixtures/evidence/occ-import-payload.json",
+    "evidence:collect": "node scripts/collect-evidence.cjs",
+    "evidence:summarize": "node scripts/summarize-evidence.cjs fixtures/evidence/sample-repository-evidence.json",
+    "evidence:ui-check": "node scripts/check-evidence-ui.cjs",
     "resource:run": "node scripts/resource-run.cjs",
     "resource:task": "node scripts/resource-task.cjs",
     "resource:benchmark": "node scripts/resource-benchmark.cjs",

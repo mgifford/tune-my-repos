@@ -207,3 +207,57 @@ available to the next query.
 - Confidence: high
 - Review after: 2027-06-30
 - Status: current
+
+### 2026-12-19 — Keep prior evidence through a failed refresh
+- Scope: `repository-evidence.js`, `cache.js`, `repo-cache.cjs`, `app.js`.
+- Lesson: a cache miss caused by expiry, a changed push time or a failed
+  refresh must not delete the last verified result. Keep it separately, merge
+  observations by stable ID, mark the retained value `stale`, and record
+  `last_attempt`. A failed refresh also must not overwrite the cache entry.
+- Evidence: `mergeObservations`, `mergeBundles`, `markBundleStale` and
+  `AnalysisCache.getPrevious`; deterministic merge/cache tests; the browser
+  check simulates a 500 and confirms the UI shows Stale and keeps the entry.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-19 — GitHub inheritance needs an allowlist and the org tree
+- Scope: `governance-resolution.js`, `analyzer.js`.
+- Lesson: check the repository tree (root, `.github`, `docs` and supported
+  names) before inheritance. Only a public organization `.github` repository
+  supplies supported community-health defaults. Licenses, changelogs and
+  SUSTAINABILITY policies are not inherited. One tree read per owner avoids
+  per-file contents requests and finds nested files the old root lookup missed.
+- Evidence: the live pilot removed two missing-ACCESSIBILITY/SUSTAINABILITY
+  findings in `mgifford/dpg-dpi-govstack-map` and one CODE_OF_CONDUCT finding
+  in `apache/kafka`; a DB Systel fork correctly gained its missing LICENSE
+  finding. See `docs/PILOT-REPORT-2026-12-19.md`.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-19 — Raw GitHub README responses are text/plain
+- Scope: `analyzer.js` raw text readers.
+- Lesson: raw.githubusercontent.com serves Markdown as `text/plain` (or
+  `text/markdown`), so rejecting every non-HTML content type discards the
+  README before analysis. Accept text-like responses, cap the read and still
+  treat the content as untrusted data.
+- Evidence: `fetchReadmeText` now accepts `text/*`; `test/analyzer-evidence.test.js`
+  has a text/plain response fixture.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-19 — Evidence UI checks need a settled colour transition
+- Scope: `scripts/check-evidence-ui.cjs`, `styles.css`.
+- Lesson: the existing button background transition can make an immediate axe
+  scan after an OS colour-scheme change sample an intermediate low-contrast
+  background. Wait for the transition to settle before measuring. The committed
+  check waits 350 ms and runs axe in light, dark, contrast-more and
+  forced-colours modes.
+- Evidence: the first dark-mode scan reported five `secondary-btn` contrast
+  failures during the transition; after settling, all four scans had zero
+  violations. This is a detector result, not a conformance claim.
+- Confidence: high
+- Review after: 2027-03-31
+- Status: current

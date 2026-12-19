@@ -29,3 +29,6 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Validate shared evidence fixtures
+        run: npm run evidence:validate
