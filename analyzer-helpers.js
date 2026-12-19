@@ -605,13 +605,13 @@
         'A sitemap lists the canonical URLs so crawlers can discover pages that are not linked from the homepage.',
         'Add sitemap.xml with canonical, absolute URLs and reference it from robots.txt.',
         [urls.sitemapUrl]);
-    } else if (!sitemap.valid) {
+    } else if (sitemap && !sitemap.valid) {
       add('Invalid sitemap.xml', 'recommended',
         'The sitemap does not contain a urlset or sitemapindex element.',
         'An invalid sitemap is ignored, so its URLs are not discovered through it.',
         'Use a valid sitemap format with a urlset (or sitemapindex) root, and validate it.',
         [urls.sitemapUrl]);
-    } else if (!sitemap.hasUrls) {
+    } else if (sitemap && !sitemap.hasUrls) {
       add('Sitemap has no URLs', 'recommended',
         'The sitemap contains no <loc> entries.',
         'An empty sitemap does not help crawlers discover anything.',
