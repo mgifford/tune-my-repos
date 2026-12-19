@@ -27,3 +27,6 @@ jobs:
 
       - name: Check dynamic loading-state contrast and token loading
         run: node scripts/check-browser-regressions.cjs
+
+      - name: Check the evidence UI
+        run: npm run evidence:ui-check -- "$RUNNER_TEMP/evidence-ui"

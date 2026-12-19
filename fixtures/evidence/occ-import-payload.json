@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "source": "tune-my-repos",
+  "methodology": "tune-my-repos-repository-evidence-1.0",
+  "collected_at": "2026-12-19",
+  "observations": [
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "license.metadata",
+      "value": {
+        "spdx_id": "Apache-2.0",
+        "name": "Apache License 2.0",
+        "key": "apache-2.0",
+        "url": "https://api.github.com/licenses/apache-2.0"
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://api.github.com/repos/example/community-project",
+      "method": "github-repository-license-metadata"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "license.repository_files",
+      "value": {
+        "paths": [
+          "LICENSE"
+        ],
+        "count": 1
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://github.com/example/community-project/tree/main",
+      "method": "repository-tree-license-file-scan"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "governance.license",
+      "value": "present",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://github.com/example/community-project/blob/main/LICENSE",
+      "method": "repository-tree-governance-file-check"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "contribution.cla_requirement",
+      "value": "mentioned",
+      "state": "partial",
+      "observed_at": "2026-12-19",
+      "source_url": "https://github.com/example/community-project/blob/main/CONTRIBUTING.md",
+      "method": "contribution-policy-keyword-detection"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "contribution.dco_requirement",
+      "value": "not_detected",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://github.com/example/community-project/blob/main/CONTRIBUTING.md",
+      "method": "contribution-policy-keyword-detection"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "governance.security",
+      "value": "inherited",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://github.com/example/.github/blob/main/SECURITY.md",
+      "method": "github-community-health-inheritance-allowlist"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "activity.latest_human_commit",
+      "value": "2026-12-12",
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://api.github.com/repos/example/community-project/commits?sha=main&per_page=100",
+      "method": "github-default-branch-commit-sample"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "activity.contributor_concentration",
+      "value": {
+        "top_contributor_share": 0.62,
+        "contributors_for_50_percent": 1,
+        "numerator": 31,
+        "denominator": 50,
+        "value": null,
+        "value_meaning": "top contributor commit count divided by included human commits in the observed sample"
+      },
+      "state": "partial",
+      "observed_at": "2026-12-19",
+      "source_url": "https://api.github.com/repos/example/community-project/commits?sha=main&per_page=100",
+      "method": "github-default-branch-commit-sample"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "activity.release_cadence",
+      "value": {
+        "state": "measured",
+        "count_12m": 4,
+        "latest_at": "2026-09-30",
+        "median_interval_days": 91.5,
+        "interval_sample_size": 3,
+        "truncated": false,
+        "cap": 100
+      },
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://api.github.com/repos/example/community-project/releases?per_page=100",
+      "method": "github-releases-sample"
+    },
+    {
+      "repository_id": "github:example/community-project",
+      "metric": "activity.archived",
+      "value": false,
+      "state": "measured",
+      "observed_at": "2026-12-19",
+      "source_url": "https://api.github.com/repos/example/community-project",
+      "method": "github-repository-metadata"
+    }
+  ]
+}

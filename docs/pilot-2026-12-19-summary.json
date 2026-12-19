@@ -1,0 +1,395 @@
+{
+  "pilot_date": "2026-12-19",
+  "note": "Sanitized aggregate summary of a bounded public-repository pilot. Full evidence bundles are not stored here; no contributor logins, emails or credentials are included.",
+  "commands": [
+    "npm test",
+    "npm run evidence:validate",
+    "GITHUB_TOKEN=... node scripts/collect-evidence.cjs owner/repo --profile=detailed --out=... --result-out=..."
+  ],
+  "legacy": {
+    "description": "main branch before this change (5e89aa1), in-process analyzer, contributor count enabled",
+    "repositories": 9,
+    "api_requests": 54,
+    "findings": 52,
+    "observed_duration_ms": 29165
+  },
+  "basic": {
+    "description": "new analyzer, basic profile, contributor count enabled for comparison",
+    "repositories": 9,
+    "api_requests": 40,
+    "findings": 50,
+    "observed_duration_ms": 33445
+  },
+  "detailed": {
+    "description": "new analyzer, detailed profile",
+    "repositories": 9,
+    "api_requests": 70,
+    "findings": 52,
+    "observed_duration_ms": 67400,
+    "observations": 336,
+    "states": {
+      "measured": 277,
+      "partial": 53,
+      "not-found": 5,
+      "not-applicable": 1
+    },
+    "budget_exhausted": []
+  },
+  "before_after_governance": {
+    "removed_false_positives": [
+      "mgifford/dpg-dpi-govstack-map: Missing ACCESSIBILITY.md (file exists at docs/ACCESSIBILITY.md)",
+      "mgifford/dpg-dpi-govstack-map: Missing SUSTAINABILITY.md (file exists at docs/SUSTAINABILITY.md)",
+      "apache/kafka: Missing CODE_OF_CONDUCT.md (inherited nested .github/CODE_OF_CONDUCT.md from the public apache/.github repository)"
+    ],
+    "added_true_positive": [
+      "dbsystel/github-intro: Missing LICENSE (owner-level .github LICENSE is not inherited)"
+    ],
+    "interim_fixes_absent_from_final_counts": [
+      "three AGPL metadata/text disagreements caused by matching GPL text references inside the AGPL license",
+      "AGPL text no longer called -or-later solely from the GNU How to Apply template",
+      "one SECURITY.md false linked-external classification caused by a general OpenSSF security mention"
+    ]
+  },
+  "repositories": [
+    {
+      "repository": "mgifford/tune-my-repos",
+      "profile_requests": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 8
+      },
+      "findings": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 4
+      },
+      "license": {
+        "github_spdx": "AGPL-3.0",
+        "document_candidates": [
+          "AGPL-3.0-only"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-19T17:57:18Z",
+        "active_contributors_12m": 1,
+        "top_contributor_share": 1,
+        "contributors_for_50_percent": 1,
+        "denominator": 107,
+        "state": "measured"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/mgifford/tune-my-repos/blob/main/LICENSE",
+        "contribution": "https://github.com/mgifford/tune-my-repos/blob/main/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "mgifford/occ",
+      "profile_requests": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 8
+      },
+      "findings": {
+        "legacy": 3,
+        "basic": 3,
+        "detailed": 3
+      },
+      "license": {
+        "github_spdx": "AGPL-3.0",
+        "document_candidates": [
+          "AGPL-3.0-only"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-19T19:47:28Z",
+        "active_contributors_12m": 2,
+        "top_contributor_share": 0.9833333333333333,
+        "contributors_for_50_percent": 1,
+        "denominator": 300,
+        "state": "partial"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/mgifford/occ/blob/main/LICENSE",
+        "contribution": "https://github.com/mgifford/occ/blob/main/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "mgifford/dpg-dpi-govstack-map",
+      "profile_requests": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 7
+      },
+      "findings": {
+        "legacy": 7,
+        "basic": 5,
+        "detailed": 5
+      },
+      "license": {
+        "github_spdx": "AGPL-3.0",
+        "document_candidates": [
+          "AGPL-3.0-only"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-19T19:47:56Z",
+        "active_contributors_12m": 2,
+        "top_contributor_share": 0.8380281690140845,
+        "contributors_for_50_percent": 1,
+        "denominator": 142,
+        "state": "measured"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/mgifford/dpg-dpi-govstack-map/blob/main/LICENSE",
+        "contribution": "https://github.com/mgifford/dpg-dpi-govstack-map/blob/main/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "dbsystel/oss-red-flag-checker",
+      "profile_requests": {
+        "legacy": 8,
+        "basic": 5,
+        "detailed": 8
+      },
+      "findings": {
+        "legacy": 7,
+        "basic": 7,
+        "detailed": 8
+      },
+      "license": {
+        "github_spdx": "Apache-2.0",
+        "document_candidates": [
+          "Apache-2.0"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "mentioned",
+        "dco": "mentioned",
+        "signoff": "not_detected",
+        "inbound_outbound": "mentioned"
+      },
+      "activity": {
+        "latest_human_commit": "2026-11-20T15:25:00Z",
+        "active_contributors_12m": 2,
+        "top_contributor_share": 0.9230769230769231,
+        "contributors_for_50_percent": 1,
+        "denominator": 26,
+        "state": "measured"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/dbsystel/oss-red-flag-checker/blob/main/LICENSE",
+        "contribution": "https://github.com/dbsystel/oss-red-flag-checker/blob/main/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "apache/kafka",
+      "profile_requests": {
+        "legacy": 8,
+        "basic": 5,
+        "detailed": 9
+      },
+      "findings": {
+        "legacy": 5,
+        "basic": 4,
+        "detailed": 4
+      },
+      "license": {
+        "github_spdx": "Apache-2.0",
+        "document_candidates": [
+          "Apache-2.0"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-19T08:34:48Z",
+        "active_contributors_12m": 95,
+        "top_contributor_share": 0.05,
+        "contributors_for_50_percent": 17,
+        "denominator": 300,
+        "state": "partial"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/apache/kafka/blob/trunk/LICENSE",
+        "contribution": "https://github.com/apache/kafka/blob/trunk/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "prometheus/client_python",
+      "profile_requests": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 8
+      },
+      "findings": {
+        "legacy": 10,
+        "basic": 10,
+        "detailed": 10
+      },
+      "license": {
+        "github_spdx": "Apache-2.0",
+        "document_candidates": [
+          "Apache-2.0"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "required",
+        "signoff": "required",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-15T21:14:51Z",
+        "active_contributors_12m": 50,
+        "top_contributor_share": 0.10869565217391304,
+        "contributors_for_50_percent": 10,
+        "denominator": 92,
+        "state": "partial"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/prometheus/client_python/blob/master/LICENSE",
+        "contribution": "https://github.com/prometheus/client_python/blob/master/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "hashicorp/terraform",
+      "profile_requests": {
+        "legacy": 7,
+        "basic": 5,
+        "detailed": 9
+      },
+      "findings": {
+        "legacy": 2,
+        "basic": 2,
+        "detailed": 3
+      },
+      "license": {
+        "github_spdx": "NOASSERTION",
+        "document_candidates": [
+          "BUSL-1.1"
+        ],
+        "comparison": "undetermined"
+      },
+      "contribution": {
+        "cla": "required",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-12-08T14:01:36Z",
+        "active_contributors_12m": 19,
+        "top_contributor_share": 0.5723905723905723,
+        "contributors_for_50_percent": 1,
+        "denominator": 297,
+        "state": "partial"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/hashicorp/terraform/blob/main/LICENSE",
+        "contribution": "https://github.com/hashicorp/terraform/blob/main/.github/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "mgifford/upstream-first",
+      "profile_requests": {
+        "legacy": 4,
+        "basic": 4,
+        "detailed": 6
+      },
+      "findings": {
+        "legacy": 3,
+        "basic": 3,
+        "detailed": 3
+      },
+      "license": {
+        "github_spdx": "MIT",
+        "document_candidates": [
+          "MIT"
+        ],
+        "comparison": "consistent"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2026-10-30T10:40:02Z",
+        "active_contributors_12m": 1,
+        "top_contributor_share": 1,
+        "contributors_for_50_percent": 1,
+        "denominator": 6,
+        "state": "measured"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/mgifford/upstream-first/blob/main/LICENSE",
+        "contribution": "https://github.com/mgifford/upstream-first/blob/main/CONTRIBUTING.md"
+      }
+    },
+    {
+      "repository": "dbsystel/github-intro",
+      "profile_requests": {
+        "legacy": 11,
+        "basic": 5,
+        "detailed": 7
+      },
+      "findings": {
+        "legacy": 11,
+        "basic": 12,
+        "detailed": 12
+      },
+      "license": {
+        "github_spdx": null,
+        "document_candidates": [],
+        "comparison": "not-comparable"
+      },
+      "contribution": {
+        "cla": "not_detected",
+        "dco": "not_detected",
+        "signoff": "not_detected",
+        "inbound_outbound": "not_detected"
+      },
+      "activity": {
+        "latest_human_commit": "2024-02-16T11:08:09Z",
+        "active_contributors_12m": 0,
+        "top_contributor_share": null,
+        "contributors_for_50_percent": null,
+        "denominator": 0,
+        "state": "measured"
+      },
+      "primary_evidence": {
+        "license": "https://github.com/dbsystel/github-intro/tree/main",
+        "contribution": "https://github.com/dbsystel/github-intro/tree/main"
+      }
+    }
+  ]
+}
