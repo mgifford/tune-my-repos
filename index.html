@@ -33,6 +33,7 @@
     <script src="cache.js"></script>
 </head>
 <body>
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <header>
         <div class="container">
             <div class="header-content">
@@ -50,7 +51,7 @@
         </div>
     </header>
 
-    <main class="container">
+    <main class="container" id="mainContent" tabindex="-1">
         <section class="input-section">
             <h2>Analyze Repositories</h2>
             <form id="analyzeForm">
@@ -75,6 +76,15 @@
                         Skip forked repositories (recommended)
                     </label>
                     <small>Forks are typically managed upstream and don't need separate analysis</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="collectionProfile">Evidence collection profile</label>
+                    <select id="collectionProfile" aria-describedby="collectionProfileHelp">
+                        <option value="basic" selected>Basic: metadata and governance checks</option>
+                        <option value="detailed">Detailed: add contribution policy and bounded activity evidence (single repository only)</option>
+                    </select>
+                    <small id="collectionProfileHelp">Detailed makes extra GitHub API requests. Account scans always use the basic profile.</small>
                 </div>
 
                 <div class="form-group">
@@ -136,7 +146,10 @@
                     <button id="exportJson" class="secondary-btn" title="Download complete analysis data">Export JSON</button>
                     <button id="exportMarkdown" class="secondary-btn" title="Download formatted report">Export Markdown</button>
                     <button id="exportCsv" class="secondary-btn" title="Download spreadsheet summary (repos, maturity, issue counts)">Export CSV</button>
+                    <button id="exportEvidenceJson" class="secondary-btn" type="button" aria-describedby="evidenceExportHelp" title="Download shared repository observations for public repositories">Export evidence JSON</button>
                 </div>
+                <p id="evidenceExportHelp" class="export-help">Optional shared evidence export. It includes public repository observations and provenance only. It leaves out private repositories, credentials and full policy text.</p>
+                <p id="evidenceExportStatus" class="cache-clear-status" role="status"></p>
             </div>
 
             <div id="summaryStats" class="summary-card hidden">
@@ -180,6 +193,12 @@
 
     <script src="repo-cache.cjs"></script>
     <script src="analyzer-helpers.js"></script>
+    <script src="repository-evidence.js"></script>
+    <script src="governance-resolution.js"></script>
+    <script src="license-evidence.js"></script>
+    <script src="contribution-policy.js"></script>
+    <script src="activity-evidence.js"></script>
+    <script src="evidence-view.js"></script>
     <script src="analyzer.js"></script>
     <script src="templates.js"></script>
     <script src="app.js"></script>

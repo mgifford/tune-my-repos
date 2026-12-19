@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createRepoCache, REPO_CACHE_TTL_MS } = require('../repo-cache.cjs');
+const { createRepoCache, REPO_CACHE_TTL_MS, REPO_PREVIOUS_TTL_MS } = require('../repo-cache.cjs');
 
 // Minimal localStorage stand-in; quota (in entries) simulates a full store.
 function fakeStorage(quota = Infinity) {
@@ -34,6 +34,49 @@ test('repo cache: expires after 24 hours', () => {
   t += REPO_CACHE_TTL_MS + 1;
   assert.equal(cache.get('o/r', 'p'), null);
   assert.equal(cache.count(), 0);
+});
+
+test('repo cache: an expired result remains available as stale previous evidence', () => {
+  let t = 1000;
+  const cache = createRepoCache(fakeStorage(), { now: () => t });
+  cache.set('o/r', 'p', { score: 1 });
+  t += REPO_CACHE_TTL_MS + 1;
+  assert.equal(cache.get('o/r', 'p'), null);
+  assert.deepEqual(cache.getPrevious('o/r').result, { score: 1 });
+  assert.equal(cache.get('o/r', 'p'), null);
+});
+
+test('repo cache: a pushed change leaves the previous result available for failed-refresh retention', () => {
+  const cache = createRepoCache(fakeStorage());
+  cache.set('o/r', '2026-10-01T00:00:00Z', { score: 1 });
+  assert.equal(cache.get('o/r', '2026-10-13T00:00:00Z'), null);
+  assert.deepEqual(cache.getPrevious('o/r').result, { score: 1 });
+});
+
+test('repo cache: very old previous copies expire without affecting recent stale retention', () => {
+  let t = 1000;
+  const cache = createRepoCache(fakeStorage(), { now: () => t });
+  cache.set('o/r', 'p', { score: 1 });
+  t += REPO_CACHE_TTL_MS + 1;
+  assert.equal(cache.get('o/r', 'p'), null);
+  assert.ok(cache.getPrevious('o/r'));
+  t += REPO_PREVIOUS_TTL_MS;
+  assert.equal(cache.getPrevious('o/r'), null);
+});
+
+test('repo cache: previous copies are visible to eviction when storage is full', () => {
+  let t = 1000;
+  const storage = fakeStorage(3);
+  const cache = createRepoCache(storage, { now: () => t });
+  cache.set('o/a', 'p', { a: 1 });
+  cache.set('o/b', 'p', { b: 1 });
+  t += REPO_CACHE_TTL_MS + 1;
+  assert.equal(cache.get('o/a', 'p'), null);
+  assert.equal(cache.get('o/b', 'p'), null);
+  assert.equal(cache.count(), 0);
+  assert.equal(cache.set('o/c', 'p', { c: 1 }), true);
+  assert.equal(cache.set('o/d', 'p', { d: 1 }), true);
+  assert.deepEqual(cache.get('o/d', 'p'), { d: 1 });
 });
 
 test('repo cache: a push since caching invalidates the entry early', () => {
