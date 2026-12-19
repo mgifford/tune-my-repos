@@ -29,7 +29,10 @@ cp config.example.js config.js
 # Edit config.js and paste your token
 ```
 
-> **Note:** `.env` only works on localhost or file://. For Docker, VMs, or .local domains, use config.js instead.
+> **Note:** Both files are loaded only on local development origins — localhost,
+> 127.0.0.1, [::1], file://, or a `.local` hostname. For Docker, expose the port
+> on localhost. `config.js` is locally created and gitignored; `config.example.js`
+> is the tracked example.
 
 ### Step 3: Verify
 

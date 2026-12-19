@@ -45,6 +45,10 @@ available to the next query.
   correction: the 2026-12-11 contrast entry covered the rendered results view
   only; the loading state still failed. Added the 2026-12-19 entry below.
   No secrets or private data were recorded.
+- **2026-12-19 wrap-up** — Resolved #179 (token configuration) and #180 (dynamic
+  loading-state browser check) in this PR. Added `test/config-token.test.js` and
+  `scripts/check-browser-regressions.cjs`; the site-check workflow now runs the
+  browser regressions.
 
 ## Entries
 
@@ -65,7 +69,10 @@ available to the next query.
   light and dark. Tracking: [#180](https://github.com/mgifford/tune-my-repos/issues/180).
 - Confidence: high
 - Review after: 2027-03-31
-- Status: current
+- Status: fixed 2026-12-19 (see [#180](https://github.com/mgifford/tune-my-repos/issues/180))
+- Resolution: `scripts/check-browser-regressions.cjs` shows the loading state and
+  runs axe in light and dark; the site-check workflow runs it after installing
+  the browser packages. It also checks the `config.js` / `.env` token paths.
 
 ### 2026-12-11 — Deterministic starters beat AI for boilerplate
 - Scope: `templates.js`, recommendation actions.
@@ -184,7 +191,10 @@ available to the next query.
   setting `CONFIG.GITHUB_TOKEN`.
 - Confidence: high
 - Review after: 2027-03-31
-- Status: current (open bug; re-verified 2026-12-19, tracking [#179](https://github.com/mgifford/tune-my-repos/issues/179))
+- Status: fixed 2026-12-19 (see [#179](https://github.com/mgifford/tune-my-repos/issues/179))
+- Resolution: `config.example.js` sets `window.CONFIG`; `config.js` is untracked; the
+  loader loads an optional local `config.js` on development origins and `.env`
+  overrides it. `test/config-token.test.js` and the browser regressions cover both paths.
 
 ### 2026-12-11 — OCC has no AGENTS.md
 - Scope: mgifford/occ.

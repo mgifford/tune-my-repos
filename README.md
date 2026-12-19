@@ -354,6 +354,10 @@ data is **not published from this repository at all**:
 Run `npm test` (uses Node's built-in test runner, no dependencies) to run the policy engine, schema
 validator, rollup generator, and fixture-conformance test suites in `test/`.
 
+`npm run browser:regressions` checks the dynamic loading state with axe in light and dark and
+verifies that the local `config.js` and `.env` token paths are wired. It uses the browser packages
+installed by the site-check action; run `npm ci --prefix .github/actions/site-check` first.
+
 ### Keeping monitoring cheap
 
 Nothing here calls a model at runtime. Three mechanisms keep the cost of watching many repositories low:
@@ -649,7 +653,9 @@ For a full, regularly updated view of an account, use the scheduled
 
 For local development only: copy `.env.example` to `.env` (or `config.example.js` to `config.js`)
 and set `GITHUB_TOKEN` to a fine-grained, read-only Personal Access Token. Both files are
-gitignored. The browser console logs whether a token is present.
+gitignored; `config.js` is no longer tracked. The loader accepts both on local development
+origins (localhost, 127.0.0.1, [::1], file://, or a `.local` hostname). The browser console
+logs whether a token is present.
 
 ### How does organization-level governance file detection work?
 
