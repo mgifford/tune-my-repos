@@ -1,0 +1,125 @@
+{
+  "source_note": "Original synthetic policy snippets for deterministic false-positive tests. The RFC README excerpt is attributed in README.md in this directory.",
+  "cases": {
+    "required_cla": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nBefore we can merge a pull request, all contributors must sign a Contributor License Agreement (CLA)."
+      }
+    ],
+    "optional_cla": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nContributors may sign a Contributor License Agreement (CLA) if they wish. The CLA is optional."
+      }
+    ],
+    "not_required_cla": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nThis project does not require a Contributor License Agreement (CLA). Contributions are welcome without one."
+      }
+    ],
+    "educational_readme": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/example/project/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "## Understanding contributor licensing agreements\n\nA Contributor License Agreement (CLA) is a legal document that describes rights and obligations. Some projects require a CLA before accepting contributions. This guide explains the practice; it is not this project's policy."
+      }
+    ],
+    "quoted_agreement": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/example/project/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "For comparison, here is another project's policy:\n\n> Contributors must sign a Contributor License Agreement before we can merge a pull request.\n\nThis quotation is reference material only."
+      }
+    ],
+    "dco_mention_only": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/example/project/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "We discuss the Developer Certificate of Origin (DCO) in our governance meetings. This page explains what a DCO is; it does not describe a requirement for this project."
+      }
+    ],
+    "dco_optional": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nDeveloper Certificate of Origin (DCO) sign-off is optional. You may add a Signed-off-by line if you wish."
+      }
+    ],
+    "dco_required": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nAll commits must include a Signed-off-by line and follow the Developer Certificate of Origin (DCO)."
+      }
+    ],
+    "generic_dco_example": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/example/project/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "The DCO is a common mechanism. Some projects require a DCO sign-off from contributors."
+      }
+    ],
+    "false_dco_words": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/example/project/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "Supported in MEXICO and by CISCO. TACO night and ADCO were mentioned. No other abbreviation appears."
+      }
+    ],
+    "historical_cla": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nThis project previously required a Contributor License Agreement (CLA). That practice ended in 2024."
+      }
+    ],
+    "conflicting_required": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/project/blob/main/CONTRIBUTING.md",
+        "source_kind": "repository",
+        "text": "# Contributing\n\nAll contributors must sign a Contributor License Agreement (CLA)."
+      }
+    ],
+    "conflicting_not_required": [
+      {
+        "path": "docs/contribution-policy.md",
+        "source_url": "https://github.com/example/project/blob/main/docs/contribution-policy.md",
+        "source_kind": "repository",
+        "text": "# Contribution policy\n\nThis project does not require a Contributor License Agreement (CLA)."
+      }
+    ],
+    "inherited_contributing": [
+      {
+        "path": "CONTRIBUTING.md",
+        "source_url": "https://github.com/example/.github/blob/main/CONTRIBUTING.md",
+        "source_kind": "inherited",
+        "text": "All contributors must sign a Contributor License Agreement before a pull request can be merged."
+      }
+    ],
+    "rfc_readme_excerpt": [
+      {
+        "path": "README.md",
+        "source_url": "https://github.com/dbsystel/oss-red-flag-checker/blob/main/README.md",
+        "source_kind": "repository",
+        "text": "ossrfc looks for CLA (Contributor License Agreement) or DCO mentions in repository files. Features include CLAs and DCOs in README, CONTRIBUTING, pull requests, and checks. See the sample output in the documentation."
+      }
+    ]
+  }
+}

@@ -336,3 +336,11 @@ test('site-file findings: a present sitemap with no URLs is reported', () => {
   });
   assert.ok(findings.some((finding) => finding.title === 'Sitemap has no URLs'));
 });
+
+test('site-file findings: an unavailable sitemap check is unknown, not missing or a crash', () => {
+  const findings = siteFileFindings({ robots: undefined, sitemap: undefined }, 'https://example.test/', {
+    robotsUrl: 'https://example.test/robots.txt',
+    sitemapUrl: 'https://example.test/sitemap.xml'
+  });
+  assert.deepEqual(findings, []);
+});
