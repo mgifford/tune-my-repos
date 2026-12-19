@@ -31,7 +31,7 @@
  * so tokens are for local development only and must never be committed.
  */
 
-const CONFIG = {
+window.CONFIG = {
     // Local development token (not committed, optional)
     GITHUB_TOKEN: ''
 };

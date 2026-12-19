@@ -4,6 +4,7 @@
   "description": "Deterministic maintenance control plane and repository analysis dashboard.",
   "scripts": {
     "test": "node --test test/*.test.js",
+    "browser:regressions": "node scripts/check-browser-regressions.cjs",
     "resource:run": "node scripts/resource-run.cjs",
     "resource:task": "node scripts/resource-task.cjs",
     "resource:benchmark": "node scripts/resource-benchmark.cjs",

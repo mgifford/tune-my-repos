@@ -24,3 +24,6 @@ jobs:
 
       - name: Check the site
         uses: ./.github/actions/site-check
+
+      - name: Check dynamic loading-state contrast and token loading
+        run: node scripts/check-browser-regressions.cjs

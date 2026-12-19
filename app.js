@@ -284,7 +284,10 @@ clearCacheBtn.addEventListener('click', () => {
  * OAuth flow without a server holding the client secret.
  */
 function getGitHubToken() {
-    return window.CONFIG?.GITHUB_TOKEN || '';
+    if (window.CONFIG && window.CONFIG.GITHUB_TOKEN) return window.CONFIG.GITHUB_TOKEN;
+    // Support older local config.js files that used a top-level const.
+    if (typeof CONFIG !== 'undefined' && CONFIG && CONFIG.GITHUB_TOKEN) return CONFIG.GITHUB_TOKEN;
+    return '';
 }
 
 async function handleAnalyze(e) {
