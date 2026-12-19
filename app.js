@@ -13,7 +13,8 @@ let currentSort = 'updated';
 let analysisStats = {
     succeeded: 0,
     failed: 0,
-    total: 0
+    total: 0,
+    retained: 0
 };
 let paginationState = {
     userOrOrg: null,
@@ -135,6 +136,7 @@ const targetInput = document.getElementById('targetInput');
 const analyzeBtn = document.getElementById('analyzeBtn');
 const skipForksCheckbox = document.getElementById('skipForks');
 const forceRefreshCheckbox = document.getElementById('forceRefresh');
+const collectionProfileSelect = document.getElementById('collectionProfile');
 const cacheStatusDiv = document.getElementById('cacheStatus');
 const clearCacheBtn = document.getElementById('clearCacheBtn');
 const clearCacheStatus = document.getElementById('clearCacheStatus');
@@ -162,6 +164,8 @@ const sortOrderSelect = document.getElementById('sortOrder');
 const exportJsonBtn = document.getElementById('exportJson');
 const exportMarkdownBtn = document.getElementById('exportMarkdown');
 const exportCsvBtn = document.getElementById('exportCsv');
+const exportEvidenceBtn = document.getElementById('exportEvidenceJson');
+const evidenceExportStatus = document.getElementById('evidenceExportStatus');
 
 const debugIndicator = document.getElementById('debugIndicator');
 
@@ -263,6 +267,7 @@ form.addEventListener('submit', handleAnalyze);
 exportJsonBtn.addEventListener('click', exportAsJSON);
 exportMarkdownBtn.addEventListener('click', exportAsMarkdown);
 exportCsvBtn.addEventListener('click', exportAsCSV);
+if (exportEvidenceBtn) exportEvidenceBtn.addEventListener('click', exportEvidenceAsJSON);
 loadMoreBtn.addEventListener('click', handleLoadMore);
 if (sortOrderSelect) {
     sortOrderSelect.addEventListener('change', () => {
@@ -297,11 +302,16 @@ async function handleAnalyze(e) {
     const token = getGitHubToken();
     const skipForks = skipForksCheckbox.checked;
     const forceRefresh = forceRefreshCheckbox.checked;
+    const isSingleRepository = targetValue.includes('/');
+    const requestedProfile = collectionProfileSelect ? collectionProfileSelect.value : 'basic';
+    const profile = isSingleRepository && requestedProfile === 'detailed' ? 'detailed' : 'basic';
+    let previousEntry = null;
     
     debugLog('=== Starting analysis ===');
     debugLog('Target:', targetValue);
     debugLog('Skip forks:', skipForks);
     debugLog('Force refresh:', forceRefresh);
+    debugLog('Collection profile:', profile);
     debugLog('Token present:', !!token);
     
     if (!targetValue) {
@@ -312,7 +322,7 @@ async function handleAnalyze(e) {
     // Check cache first (unless force refresh is enabled)
     if (!forceRefresh && window.analysisCache) {
         debugLog('Checking cache...');
-        const cached = window.analysisCache.get(targetValue, skipForks);
+        const cached = window.analysisCache.get(targetValue, skipForks, profile);
         // A cached partial run (rate limited) must not block finishing it:
         // per-repository caching makes re-running cheap, so fall through.
         const cachedWasPartial = Boolean(cached && cached.analysisStats && cached.analysisStats.failed > 0);
@@ -324,7 +334,7 @@ async function handleAnalyze(e) {
             
             // Restore analysis stats from cache
             if (cached.analysisStats) {
-                analysisStats = cached.analysisStats;
+                analysisStats = { ...cached.analysisStats, retained: cached.analysisStats.retained || 0 };
             } else {
                 // Legacy cache without stats - we can't know if there were failures
                 // Assume all cached results were successful (may not be accurate for old partial analyses)
@@ -332,7 +342,8 @@ async function handleAnalyze(e) {
                 analysisStats = {
                     succeeded: cached.results.length,
                     failed: 0,
-                    total: cached.results.length
+                    total: cached.results.length,
+                    retained: 0
                 };
             }
             
@@ -344,6 +355,9 @@ async function handleAnalyze(e) {
     
     // Clear cache status indicator
     hideCacheStatus();
+    if (isSingleRepository && window.analysisCache) {
+        previousEntry = window.analysisCache.getPrevious(targetValue, skipForks, profile);
+    }
     
     // Debug: Log token status
     console.log('Token status:', token ? `Present (${token.substring(0, 4)}...)` : 'Not present');
@@ -365,7 +379,7 @@ async function handleAnalyze(e) {
         const analyzer = new GitHubAnalyzer(token);
         
         // Determine if it's a single repo (contains /) or user/org
-        if (targetValue.includes('/')) {
+        if (isSingleRepository) {
             debugLog('Single repository mode detected');
             // Single repo mode
             const [owner, repo] = targetValue.split('/', 2);
@@ -374,7 +388,11 @@ async function handleAnalyze(e) {
             const result = await analyzer.analyzeRepository(owner, repo, (status) => {
                 debugLog('Progress:', status);
                 progressText.textContent = status;
-            }, { includeContributors: true });
+            }, {
+                includeContributors: true,
+                profile,
+                previousEvidence: previousEntry?.results?.[0]?.evidence || null
+            });
             debugLog('Repository analysis complete', result);
             allResults = [result];
             
@@ -382,11 +400,12 @@ async function handleAnalyze(e) {
             analysisStats.succeeded = 1;
             analysisStats.failed = 0;
             analysisStats.total = 1;
+            analysisStats.retained = 0;
             
             // Cache the result
             if (window.analysisCache) {
                 debugLog('Caching results...');
-                window.analysisCache.set(targetValue, skipForks, allResults, analysisStats);
+                window.analysisCache.set(targetValue, skipForks, allResults, analysisStats, profile);
             }
             
             displayResults(allResults);
@@ -397,6 +416,19 @@ async function handleAnalyze(e) {
         }
     } catch (error) {
         errorLog('Analysis failed', error);
+
+        if (isSingleRepository && previousEntry && Array.isArray(previousEntry.results) && previousEntry.results.length > 0) {
+            allResults = previousEntry.results.map((result) => markResultRetained(result, error));
+            analysisStats = previousEntry.analysisStats
+                ? { ...previousEntry.analysisStats, retained: allResults.length }
+                : { succeeded: allResults.length, failed: 0, total: allResults.length, retained: allResults.length };
+            hideAllSections();
+            resultsSection.classList.remove('hidden');
+            displayResults(allResults);
+            const savedAt = previousEntry.timestamp ? new Date(previousEntry.timestamp).toLocaleString() : 'the previous scan';
+            showPlainInfo(`The refresh failed: ${error.message}. Showing saved results for ${targetValue} from ${savedAt}. The repository identity could not be re-verified after this failure. Evidence is marked stale and may no longer be current.`);
+            return;
+        }
         
         // Create a more detailed error message
         let errorDetails = error.message;
@@ -591,6 +623,7 @@ async function analyzeBatch(analyzer, userOrOrg, page = 1, append = false) {
         const batchResults = [];
         let failedCount = 0;
         let fromCache = 0;
+        let retainedCount = 0;
         let rateLimited = false;
         const useRepoCache = repoCache && !forceRefreshCheckbox.checked;
         for (let i = 0; i < repos.length; i++) {
@@ -608,20 +641,42 @@ async function analyzeBatch(analyzer, userOrOrg, page = 1, append = false) {
                 fromCache++;
                 continue; // no API request spent on this repository
             }
+            const previousCandidate = repoCache ? repoCache.getPrevious(repo.full_name) : null;
+            const previousEntry = previousResultMatchesRepository(previousCandidate, repo.id)
+                ? previousCandidate
+                : null;
             
             try {
-                const result = await analyzer.analyzeRepository(repo.owner.login, repo.name);
+                const result = await analyzer.analyzeRepository(repo.owner.login, repo.name, null, {
+                    profile: 'basic',
+                    includeContributors: false,
+                    previousEvidence: previousEntry?.result?.evidence || null
+                });
                 batchResults.push(result);
                 if (repoCache) repoCache.set(repo.full_name, repo.pushed_at, result);
                 debugLog(`[${i + 1}/${repos.length}] ✓ ${repo.full_name} completed`);
             } catch (error) {
                 console.error(`Error analyzing ${repo.full_name}:`, error);
                 errorLog(`Failed to analyze ${repo.full_name}`, error);
-                failedCount++;
+                if (previousEntry?.result) {
+                    batchResults.push(markResultRetained(previousEntry.result, error));
+                    retainedCount += 1;
+                    debugLog(`[${i + 1}/${repos.length}] retained stale result for ${repo.full_name}`);
+                } else {
+                    failedCount++;
+                }
                 // Stop early once the API quota is exhausted; remaining requests would only fail
                 if (/rate limit/i.test(error.message || '')) {
                     rateLimited = true;
-                    failedCount += repos.length - (i + 1);
+                    for (let rest = i + 1; rest < repos.length; rest++) {
+                        const previousRest = repoCache ? repoCache.getPrevious(repos[rest].full_name) : null;
+                        if (previousResultMatchesRepository(previousRest, repos[rest].id)) {
+                            batchResults.push(markResultRetained(previousRest.result, error));
+                            retainedCount += 1;
+                        } else {
+                            failedCount += 1;
+                        }
+                    }
                     break;
                 }
                 // Continue with other repos even if one fails
@@ -629,18 +684,20 @@ async function analyzeBatch(analyzer, userOrOrg, page = 1, append = false) {
         }
         
         // Log summary
-        console.log(`Analysis complete: ${batchResults.length} succeeded, ${failedCount} failed out of ${repos.length} total`);
+        console.log(`Analysis complete: ${batchResults.length} results shown (${retainedCount} stale retained), ${failedCount} failed out of ${repos.length} total`);
         debugLog(`=== Batch analysis complete ===`);
         debugLog('Results:', {
             succeeded: batchResults.length,
             failed: failedCount,
-            total: repos.length
+            total: repos.length,
+            retained: retainedCount
         });
         
         // Update analysis stats
         analysisStats.succeeded = batchResults.length;
         analysisStats.failed = failedCount;
         analysisStats.total = repos.length;
+        analysisStats.retained = retainedCount;
         
         if (failedCount > 0 && batchResults.length === 0) {
             showError(`All ${failedCount} repository analyses failed. Check the browser console for details.`);
@@ -650,14 +707,17 @@ async function analyzeBatch(analyzer, userOrOrg, page = 1, append = false) {
         allResults = batchResults;
         
         // Cache the results
-        if (window.analysisCache) {
-            window.analysisCache.set(userOrOrg, skipForksCheckbox.checked, allResults, analysisStats);
+        if (window.analysisCache && retainedCount === 0) {
+            window.analysisCache.set(userOrOrg, skipForksCheckbox.checked, allResults, analysisStats, 'basic');
         }
         
         // Show warning if there were partial failures
-        if (failedCount > 0) {
+        if (failedCount > 0 || retainedCount > 0) {
             const token = getGitHubToken();
-            let warningMessage = `⚠️ Partial analysis: ${batchResults.length} of ${repos.length} repositories analyzed${fromCache ? ` (${fromCache} from this browser's cache)` : ''}. ${failedCount} ${rateLimited ? 'were not analyzed because the GitHub API rate limit was reached' : 'failed'}. The summary below covers only the analyzed repositories. `;
+            const failedSentence = failedCount > 0
+                ? ` ${failedCount} ${rateLimited ? 'were not analyzed because the GitHub API rate limit was reached' : 'failed'}.`
+                : '';
+            let warningMessage = `⚠️ Partial analysis: ${batchResults.length} of ${repos.length} repositories shown${fromCache ? ` (${fromCache} from this browser's cache)` : ''}${retainedCount ? ` (${retainedCount} retained as stale after a failed refresh)` : ''}.${failedSentence} The summary below covers only the repositories with results. `;
             if (!token) {
                 warningMessage += `GitHub allows ${GITHUB_RATE_LIMITS.unauthenticated} API requests per hour from your network; the limit resets within an hour. Finished repositories are kept in this browser for 24 hours, so <strong>run the same analysis again after the limit resets to continue where it stopped</strong>. For a scheduled scan of a whole account, see the <a href="maintenance.html">Maintenance Control Plane</a>.`;
             } else {
@@ -666,7 +726,7 @@ async function analyzeBatch(analyzer, userOrOrg, page = 1, append = false) {
             showInfo(warningMessage);
         }
         
-        if (failedCount === 0 && fromCache > 0) {
+        if (failedCount === 0 && retainedCount === 0 && fromCache > 0) {
             showInfo(`All ${repos.length} repositories analyzed; ${fromCache} came from this browser's 24-hour cache, so only ${repos.length - fromCache} needed GitHub API requests.`);
         }
 
@@ -739,7 +799,135 @@ function createFindingItem(finding, result, rank = 0) {
     return findingItem;
 }
 
-function createRepoCard(result) {
+function createEvidencePanel(result, { autoOpen = false } = {}) {
+    const view = window.EvidenceView;
+    if (!view || !result.evidence || !Array.isArray(result.evidence.observations) || result.evidence.observations.length === 0) {
+        return null;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'repo-evidence';
+
+    const heading = document.createElement('h4');
+    heading.className = 'repo-evidence-heading';
+    heading.textContent = 'Repository evidence';
+    wrapper.appendChild(heading);
+
+    const appendSummary = (parent) => {
+        const coverage = document.createElement('p');
+        coverage.className = 'evidence-coverage';
+        coverage.textContent = view.coverageSummary(result);
+        parent.appendChild(coverage);
+
+        const summaryList = document.createElement('dl');
+        summaryList.className = 'evidence-summary-list';
+        view.buildEvidenceSummary(result).forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'evidence-summary-row';
+            const term = document.createElement('dt');
+            term.textContent = item.label;
+            const detail = document.createElement('dd');
+            const value = document.createElement('span');
+            value.className = 'evidence-summary-value';
+            value.textContent = item.value;
+            detail.appendChild(value);
+            const state = document.createElement('span');
+            state.className = 'evidence-state';
+            state.dataset.state = item.state || 'not-measured';
+            state.textContent = view.labelState(item.state);
+            detail.appendChild(document.createTextNode(' '));
+            detail.appendChild(state);
+            row.appendChild(term);
+            row.appendChild(detail);
+            summaryList.appendChild(row);
+        });
+        parent.appendChild(summaryList);
+    };
+
+    const appendSources = (parent) => {
+        const sourcesHeading = document.createElement('h5');
+        sourcesHeading.textContent = 'Evidence sources and limitations';
+        parent.appendChild(sourcesHeading);
+
+        const list = document.createElement('ul');
+        list.className = 'evidence-observation-list';
+        view.evidenceRows(result).forEach((row) => {
+            const item = document.createElement('li');
+            const title = document.createElement('strong');
+            title.textContent = row.label;
+            item.appendChild(title);
+            item.appendChild(document.createTextNode(': '));
+            item.appendChild(document.createTextNode(row.value));
+            item.appendChild(document.createTextNode(' '));
+            const state = document.createElement('span');
+            state.className = 'evidence-state';
+            state.dataset.state = row.state;
+            state.textContent = row.state_label;
+            item.appendChild(state);
+            item.appendChild(document.createTextNode(` Observed ${row.observed_at}. Method: ${row.method}. `));
+
+            const link = document.createElement('a');
+            link.href = row.source_url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = `Source for ${row.label}`;
+            const opens = document.createElement('span');
+            opens.className = 'visually-hidden';
+            opens.textContent = ' (opens in new tab)';
+            link.appendChild(opens);
+            item.appendChild(link);
+
+            if (row.limitations.length > 0) {
+                const limits = document.createElement('p');
+                limits.className = 'evidence-limitations';
+                limits.textContent = `Limitations: ${row.limitations.join(' ')}`;
+                item.appendChild(limits);
+            }
+            list.appendChild(item);
+        });
+        parent.appendChild(list);
+    };
+
+    if (autoOpen) {
+        // Single-repository result: keep the short summary visible and put the
+        // long source list behind a native disclosure.
+        const summaryBlock = document.createElement('div');
+        summaryBlock.className = 'repo-evidence-body';
+        appendSummary(summaryBlock);
+        wrapper.appendChild(summaryBlock);
+
+        const details = document.createElement('details');
+        details.className = 'evidence-disclosure';
+        const summary = document.createElement('summary');
+        summary.className = 'evidence-disclosure-summary';
+        summary.textContent = `Evidence sources and limitations (${result.evidence.observations.length} observations)`;
+        details.appendChild(summary);
+        const body = document.createElement('div');
+        body.className = 'repo-evidence-body';
+        appendSources(body);
+        details.appendChild(body);
+        wrapper.appendChild(details);
+        return wrapper;
+    }
+
+    // Batch results: collapse the whole summary so the prioritized checklist
+    // remains the first thing a reader encounters in each card.
+    const details = document.createElement('details');
+    details.className = 'evidence-disclosure';
+    const summary = document.createElement('summary');
+    summary.className = 'evidence-disclosure-summary';
+    summary.textContent = `Repository evidence summary and sources (${result.evidence.observations.length} observations)`;
+    details.appendChild(summary);
+    const body = document.createElement('div');
+    body.className = 'repo-evidence-body';
+    appendSummary(body);
+    appendSources(body);
+    details.appendChild(body);
+    wrapper.appendChild(details);
+    return wrapper;
+}
+
+function createRepoCard(result, options = {}) {
     const card = document.createElement('div');
     card.className = 'repo-result-card';
 
@@ -763,6 +951,9 @@ function createRepoCard(result) {
     `;
 
     card.appendChild(header);
+
+    const evidencePanel = createEvidencePanel(result, { autoOpen: options.autoOpenEvidence });
+    if (evidencePanel) card.appendChild(evidencePanel);
 
     // Adoption context is deliberately separate from maturity. Stars and
     // forks are not a quality score; the contributor count is fetched only
@@ -916,6 +1107,47 @@ function showError(message) {
     console.error('[ERROR] Error displayed to user:', mainError);
 }
 
+function showPlainInfo(message) {
+    if (!message || !message.trim()) return;
+    infoMessage.textContent = message;
+    infoSection.classList.remove('hidden');
+    errorSection.classList.add('hidden');
+}
+
+/**
+ * Keep a previous result after a failed refresh, but label every retained
+ * measurement as stale. The cache entry itself is not overwritten.
+ */
+function markResultRetained(result, failure) {
+    const retained = JSON.parse(JSON.stringify(result || {}));
+    const detail = failure && failure.message ? failure.message : String(failure || 'Refresh failed');
+    retained.retained_after_failed_refresh = true;
+    retained.limitations = Array.isArray(retained.limitations) ? [...retained.limitations] : [];
+    retained.limitations.push(`The latest refresh failed: ${detail}. Previously collected evidence is shown as stale; it may no longer be current.`);
+    if (retained.evidence && window.RepositoryEvidence?.markBundleStale) {
+        try {
+            retained.evidence = window.RepositoryEvidence.markBundleStale(retained.evidence, {
+                at: new Date(),
+                state: 'collection-error',
+                detail
+            });
+            retained.observations = retained.evidence.observations;
+            retained.evidence.latest_attempt = {
+                at: new Date().toISOString(),
+                state: 'collection-error',
+                detail
+            };
+        } catch (error) {
+            debugLog('Could not mark retained evidence stale', error);
+        }
+    }
+    return retained;
+}
+
+function previousResultMatchesRepository(previousEntry, repositoryId) {
+    return Boolean(window.RepositoryEvidence?.resultMatchesRepositoryId?.(previousEntry?.result, repositoryId));
+}
+
 function showInfo(message) {
     // Don't show empty or whitespace-only messages
     if (!message || !message.trim()) {
@@ -966,7 +1198,7 @@ function displayResults(results) {
     }
 
     sorted.forEach(result => {
-        container.appendChild(createRepoCard(result));
+        container.appendChild(createRepoCard(result, { autoOpenEvidence: sorted.length === 1 }));
     });
 }
 
@@ -1239,8 +1471,10 @@ function exportAsJSON() {
     
     const exportData = {
         analyzed_at: new Date().toISOString(),
+        evidence_schema_version: window.RepositoryEvidence?.SCHEMA_VERSION || null,
         total_analyzed: allResults.length,
         failed_count: analysisStats.failed,
+        retained_count: analysisStats.retained || 0,
         total_attempted: analysisStats.total,
         repositories: allResults
     };
@@ -1258,6 +1492,63 @@ function exportAsJSON() {
     a.click();
     
     URL.revokeObjectURL(url);
+}
+
+/**
+ * Opt-in shared evidence export. This is a separate action from the existing
+ * analysis JSON so private or unknown-visibility repositories are not
+ * accidentally included in an interoperability artifact.
+ */
+function exportEvidenceAsJSON() {
+    if (!allResults || allResults.length === 0) return;
+    const lib = window.RepositoryEvidence;
+    if (!lib) {
+        if (evidenceExportStatus) evidenceExportStatus.textContent = 'The shared evidence module is not available. Reload the page and try again.';
+        return;
+    }
+    const bundles = allResults.map((result) => result.evidence).filter((bundle) => bundle && Array.isArray(bundle.observations));
+    if (bundles.length === 0) {
+        if (evidenceExportStatus) evidenceExportStatus.textContent = 'No shared evidence is available for these results. Run the analysis again to collect it.';
+        return;
+    }
+
+    let safe;
+    try {
+        const combined = bundles.length === 1 ? bundles[0] : lib.combineBundles(bundles);
+        safe = lib.publicBundle(combined);
+    } catch (error) {
+        errorLog('Evidence export failed', error);
+        if (evidenceExportStatus) evidenceExportStatus.textContent = 'The evidence export could not be assembled. No file was downloaded.';
+        return;
+    }
+    if (!safe) {
+        if (evidenceExportStatus) evidenceExportStatus.textContent = 'No public repository evidence was exported. Private or unknown-visibility repositories are left out.';
+        return;
+    }
+
+    safe.collection = {
+        ...(safe.collection || {}),
+        export: {
+            mode: 'opt-in',
+            generated_at: new Date().toISOString(),
+            excludes: ['private repositories', 'unknown-visibility repositories', 'authentication credentials', 'full policy documents']
+        }
+    };
+
+    const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = safe.repositories.length === 1
+        ? `${safe.repositories[0].full_name.replace('/', '-')}-repository-evidence.json`
+        : 'repository-evidence.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+
+    const omitted = allResults.length - safe.repositories.length;
+    if (evidenceExportStatus) {
+        evidenceExportStatus.textContent = `Exported shared evidence for ${safe.repositories.length} public ${safe.repositories.length === 1 ? 'repository' : 'repositories'}${omitted > 0 ? `; ${omitted} other result${omitted === 1 ? ' was' : 's were'} omitted because it was not public or had no evidence` : ''}.`;
+    }
 }
 
 function exportAsCSV() {
@@ -1317,6 +1608,10 @@ function exportAsMarkdown() {
             if (communityLine) md += `- **Community:** ${communityLine}\n`;
         }
         md += `\n`;
+
+        if (result.evidence && window.EvidenceView?.markdownEvidence) {
+            md += window.EvidenceView.markdownEvidence(result);
+        }
         
         if (result.limitations && result.limitations.length > 0) {
             md += `**Limitations:**\n\n`;

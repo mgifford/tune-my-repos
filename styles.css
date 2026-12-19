@@ -1,9 +1,11 @@
 :root {
+    color-scheme: light dark;
     --primary-color: #0969da;
     --primary-hover: #0550ae;
     --background: #ffffff;
     --surface: #f6f8fa;
     --border: #d0d7de;
+    --control-border: #59636e;
     --text: #24292f;
     --text-secondary: #57606a;
     --error: #cf222e;
@@ -43,6 +45,29 @@ body {
     line-height: 1.6;
     color: var(--text);
     background: var(--surface);
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.skip-link:focus {
+    left: var(--spacing);
+    top: var(--spacing);
+    width: auto;
+    height: auto;
+    z-index: 1000;
+    padding: 0.75rem 1rem;
+    background: var(--background);
+    color: var(--text);
+    border: 2px solid currentColor;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
 }
 
 .container {
@@ -104,13 +129,24 @@ label {
 }
 
 input[type="text"],
-input[type="password"] {
+input[type="password"],
+.form-group select {
     width: 100%;
     padding: calc(var(--spacing) / 2) var(--spacing);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius);
     font-size: 1rem;
     font-family: inherit;
+}
+
+input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.form-group select {
+    background: var(--background);
+    color: var(--text);
 }
 
 input:focus {
@@ -146,6 +182,20 @@ button:focus {
     outline-offset: 2px;
 }
 
+:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+}
+
+button:focus-visible,
+input:focus-visible,
+.form-group select:focus-visible,
+.results-controls select:focus-visible,
+.findings-summary-toggle:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+}
+
 button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -154,7 +204,7 @@ button:disabled {
 .secondary-btn {
     background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
 }
 
 .secondary-btn:hover {
@@ -260,6 +310,7 @@ button:disabled {
 
 .export-buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: calc(var(--spacing) / 2);
 }
 
@@ -277,7 +328,7 @@ button:disabled {
 
 .results-controls select {
     padding: calc(var(--spacing) / 3) var(--spacing);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius);
     background: var(--background);
     color: var(--text);
@@ -426,6 +477,109 @@ footer {
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     margin-bottom: var(--spacing);
+}
+
+/* Shared repository evidence, integrated into the existing result card. */
+.repo-evidence {
+    margin: 0 0 var(--spacing);
+    padding-top: var(--spacing);
+    border-top: 1px solid var(--border);
+}
+
+.repo-evidence-heading {
+    font-size: 1rem;
+    margin-bottom: calc(var(--spacing) / 2);
+}
+
+.evidence-disclosure {
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.evidence-disclosure-summary {
+    padding: calc(var(--spacing) / 1.5);
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    border-radius: var(--radius);
+}
+
+.evidence-disclosure-summary:hover {
+    text-decoration: underline;
+}
+
+.evidence-disclosure[open] .evidence-disclosure-summary {
+    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--spacing);
+}
+
+.repo-evidence-body {
+    padding: 0 calc(var(--spacing) / 1.5) calc(var(--spacing) / 1.5);
+}
+
+.evidence-coverage {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: var(--spacing);
+}
+
+.evidence-summary-list {
+    margin: 0 0 var(--spacing);
+}
+
+.evidence-summary-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 14rem) 1fr;
+    gap: calc(var(--spacing) / 2) var(--spacing);
+    padding: calc(var(--spacing) / 2) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.evidence-summary-row dt {
+    font-weight: 600;
+}
+
+.evidence-summary-row dd {
+    margin: 0;
+}
+
+.evidence-summary-value {
+    margin-right: calc(var(--spacing) / 2);
+}
+
+.evidence-state {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--text);
+    background: var(--background);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.evidence-observation-list {
+    margin: var(--spacing) 0 0;
+    padding-left: calc(var(--spacing) * 1.25);
+}
+
+.evidence-observation-list > li {
+    margin-bottom: var(--spacing);
+}
+
+.evidence-limitations {
+    margin-top: calc(var(--spacing) / 4);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.export-help {
+    max-width: 68rem;
+    margin-top: calc(var(--spacing) / 2);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
 }
 
 .repo-header {
@@ -747,6 +901,11 @@ footer a:hover {
         flex-direction: column;
         gap: calc(var(--spacing) / 2);
     }
+
+    .evidence-summary-row {
+        grid-template-columns: 1fr;
+        gap: calc(var(--spacing) / 4);
+    }
 }
 
 /* Accessibility */
@@ -763,6 +922,7 @@ footer a:hover {
         --background: #0d1117;
         --surface: #161b22;
         --border: #30363d;
+        --control-border: #8b949e;
         --text: #c9d1d9;
         --text-secondary: #8b949e;
         --link: #58a6ff;
@@ -845,4 +1005,61 @@ footer a:hover {
 .cache-clear-status {
     margin-left: calc(var(--spacing) / 2);
     color: var(--text-secondary);
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --text-secondary: var(--text);
+        --border: currentColor;
+        --info-border: currentColor;
+    }
+
+    .evidence-state,
+    .badge,
+    .severity-badge {
+        border-width: 2px;
+    }
+
+    a:link,
+    a:visited {
+        text-decoration-thickness: 0.15em;
+    }
+}
+
+@media (forced-colors: active) {
+    button,
+    .secondary-btn,
+    input,
+    select,
+    .evidence-disclosure,
+    .evidence-state,
+    .badge,
+    .severity-badge {
+        border: 1px solid ButtonText;
+    }
+
+    :focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .evidence-state,
+    .badge,
+    .severity-badge {
+        color: CanvasText;
+        background: Canvas;
+    }
+
+    .evidence-disclosure-summary,
+    .findings-summary-toggle {
+        color: LinkText;
+    }
+
+    #progressFill {
+        background: Highlight;
+    }
 }

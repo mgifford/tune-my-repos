@@ -8,27 +8,29 @@ class AnalysisCache {
         this.ttl = ttlMinutes * 60 * 1000; // Convert to milliseconds
         this.storagePrefix = 'tune-my-repos-cache-';
         this.statsKey = 'tune-my-repos-cache-stats';
+        this.staleRetention = 30 * 24 * 60 * 60 * 1000; // keep previous evidence for a failed refresh
     }
 
     /**
      * Generate a cache key based on target and options
      */
-    generateKey(target, skipForks) {
+    generateKey(target, skipForks, profile = 'basic') {
         const normalizedTarget = target.trim().toLowerCase();
-        const key = `${this.storagePrefix}${normalizedTarget}-skipForks:${skipForks}`;
+        const key = `${this.storagePrefix}${normalizedTarget}-skipForks:${skipForks}-profile:${profile}`;
         return key;
     }
 
     /**
      * Store analysis results in cache
      */
-    set(target, skipForks, results, analysisStats = null) {
+    set(target, skipForks, results, analysisStats = null, profile = 'basic') {
         try {
-            const key = this.generateKey(target, skipForks);
+            const key = this.generateKey(target, skipForks, profile);
             const cacheEntry = {
                 timestamp: Date.now(),
                 target: target,
                 skipForks: skipForks,
+                profile: profile,
                 results: results,
                 analysisStats: analysisStats
             };
@@ -49,9 +51,9 @@ class AnalysisCache {
      * Retrieve analysis results from cache
      * Returns null if not found or expired
      */
-    get(target, skipForks) {
+    get(target, skipForks, profile = 'basic') {
         try {
-            const key = this.generateKey(target, skipForks);
+            const key = this.generateKey(target, skipForks, profile);
             const cached = localStorage.getItem(key);
             
             if (!cached) {
@@ -64,7 +66,8 @@ class AnalysisCache {
             // Check if cache has expired
             if (age > this.ttl) {
                 console.log(`Cache expired for ${target} (age: ${Math.round(age / 1000 / 60)} minutes)`);
-                this.delete(target, skipForks);
+                // Keep the previous entry so a failed refresh can retain its
+                // evidence as stale instead of silently erasing it.
                 return null;
             }
 
@@ -83,11 +86,38 @@ class AnalysisCache {
     }
 
     /**
+     * Read the most recent saved entry for this target/profile even after its
+     * normal TTL. The caller must label it stale; this method does not make an
+     * expired observation fresh.
+     */
+    getPrevious(target, skipForks, profile = 'basic') {
+        try {
+            const key = this.generateKey(target, skipForks, profile);
+            const cached = localStorage.getItem(key);
+            if (!cached) return null;
+            const cacheEntry = JSON.parse(cached);
+            if (!Array.isArray(cacheEntry.results)) return null;
+            const age = Date.now() - cacheEntry.timestamp;
+            return {
+                results: cacheEntry.results,
+                analysisStats: cacheEntry.analysisStats || null,
+                age,
+                timestamp: cacheEntry.timestamp,
+                profile: cacheEntry.profile || profile,
+                expired: age > this.ttl
+            };
+        } catch (error) {
+            console.error('Failed to read previous cached results:', error);
+            return null;
+        }
+    }
+
+    /**
      * Delete a specific cache entry
      */
-    delete(target, skipForks) {
+    delete(target, skipForks, profile = 'basic') {
         try {
-            const key = this.generateKey(target, skipForks);
+            const key = this.generateKey(target, skipForks, profile);
             localStorage.removeItem(key);
             console.log(`Removed cache for ${target}`);
             return true;
@@ -138,7 +168,7 @@ class AnalysisCache {
                         const cacheEntry = JSON.parse(cached);
                         const age = Date.now() - cacheEntry.timestamp;
                         
-                        if (age > this.ttl) {
+                        if (!Number.isFinite(cacheEntry.timestamp) || age > this.staleRetention) {
                             localStorage.removeItem(key);
                             cleaned++;
                         }
@@ -237,12 +267,19 @@ class AnalysisCache {
     }
 }
 
-// Create a global instance
-window.analysisCache = new AnalysisCache(60); // 60 minutes TTL
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { AnalysisCache };
+}
 
-// Cleanup expired entries on load
-window.addEventListener('DOMContentLoaded', () => {
-    if (window.analysisCache) {
-        window.analysisCache.cleanupExpired();
-    }
-});
+if (typeof window !== 'undefined') {
+    // Create a global instance
+    window.analysisCache = new AnalysisCache(60); // 60 minutes TTL
+
+    // Cleanup very old entries on load; recent stale entries are retained so a
+    // failed refresh can still show previous evidence with a stale label.
+    window.addEventListener('DOMContentLoaded', () => {
+        if (window.analysisCache) {
+            window.analysisCache.cleanupExpired();
+        }
+    });
+}
