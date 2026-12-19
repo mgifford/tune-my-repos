@@ -94,6 +94,19 @@ function validateAgainstSchema(instance, schema, rootSchema = schema, path = '$'
       });
     }
   } else if (actualType === 'string') {
+    if (resolvedSchema.format === 'date') {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(instance);
+      const valid = Boolean(match)
+        && Number(match[1]) >= 1
+        && Number(match[2]) >= 1 && Number(match[2]) <= 12
+        && Number(match[3]) >= 1
+        && new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+          .toISOString().startsWith(instance);
+      if (!valid) errors.push(`${path}: expected a date in YYYY-MM-DD format`);
+    }
+    if (resolvedSchema.format === 'date-time' && !Number.isFinite(Date.parse(instance))) {
+      errors.push(`${path}: expected an RFC 3339 date-time`);
+    }
     if (resolvedSchema.pattern && !new RegExp(resolvedSchema.pattern).test(instance)) {
       errors.push(`${path}: "${instance}" does not match pattern ${resolvedSchema.pattern}`);
     }
