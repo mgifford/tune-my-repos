@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { detectEcosystems, buildDependabotYml, parseArgs, plannedActions } = require('../scripts/enable-security-defaults.cjs');
+const { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readCodeql, describeCodeql } = require('../scripts/enable-security-defaults.cjs');
 
 const allOff = { alerts: false, securityUpdates: false, secretScanning: false, pushProtection: false, privateReporting: false };
 
@@ -49,4 +49,72 @@ test('plannedActions: private repo skips secret scanning and private reporting',
 test('plannedActions: idempotent when already at baseline', () => {
   const on = { alerts: true, securityUpdates: true, secretScanning: true, pushProtection: true, privateReporting: true };
   assert.deepEqual(plannedActions({ full_name: 'o/r', private: false }, on), []);
+});
+
+const allOn = { alerts: true, securityUpdates: true, secretScanning: true, pushProtection: true, privateReporting: true };
+const publicRepo = { full_name: 'o/r', private: false };
+const jsReady = { status: 'not-configured', languages: ['actions', 'javascript-typescript'], hasWorkflow: false };
+
+// Replies from a { route: { status, data } } map; any other route is a 404.
+const fakeApi = (replies) => async (method, route) => replies[route] || { status: 404, data: null };
+const SETUP = '/repos/o/r/code-scanning/default-setup';
+const WORKFLOWS = '/repos/o/r/contents/.github/workflows';
+
+test('parseArgs: CodeQL is opt-in', () => {
+  assert.equal(parseArgs(['--owner', 'mgifford']).codeql, false);
+  assert.equal(parseArgs(['--owner', 'mgifford', '--codeql']).codeql, true);
+});
+
+test('plannedActions: enables CodeQL default setup when it is off and languages were detected', () => {
+  const actions = plannedActions(publicRepo, { ...allOn, codeql: jsReady });
+  assert.deepEqual(actions, [{
+    name: 'CodeQL default setup', method: 'PATCH', route: SETUP, body: { state: 'configured' },
+  }]);
+});
+
+test('plannedActions: leaves CodeQL alone when not requested, configured, unsupported, unknown or run by a workflow', () => {
+  for (const codeql of [
+    undefined,
+    { ...jsReady, status: 'configured' },
+    { ...jsReady, languages: [] },
+    { status: 'unknown', languages: [], hasWorkflow: false },
+    { ...jsReady, hasWorkflow: true },
+  ]) {
+    assert.deepEqual(plannedActions(publicRepo, { ...allOn, codeql }), []);
+  }
+});
+
+test('readCodeql: reads status and languages, dropping the duplicate JavaScript names', async () => {
+  const api = fakeApi({
+    [SETUP]: { status: 200, data: { state: 'not-configured', languages: ['actions', 'javascript', 'javascript-typescript', 'typescript'] } },
+  });
+  assert.deepEqual(await readCodeql(api, publicRepo), jsReady);
+});
+
+test('readCodeql: an unreadable setting is unknown, not off', async () => {
+  assert.equal((await readCodeql(fakeApi({ [SETUP]: { status: 403, data: {} } }), publicRepo)).status, 'unknown');
+});
+
+test('readCodeql: detects an existing CodeQL workflow, which default setup would disable', async () => {
+  const api = fakeApi({
+    [SETUP]: { status: 200, data: { state: 'not-configured', languages: ['python'] } },
+    [WORKFLOWS]: { status: 200, data: [{ name: 'codeql-analysis.yml' }] },
+  });
+  assert.equal((await readCodeql(api, publicRepo)).hasWorkflow, true);
+});
+
+test('readCodeql: an unreadable workflow folder makes the result unknown', async () => {
+  const api = fakeApi({
+    [SETUP]: { status: 200, data: { state: 'not-configured', languages: ['python'] } },
+    [WORKFLOWS]: { status: 403, data: null },
+  });
+  assert.equal((await readCodeql(api, publicRepo)).status, 'unknown');
+});
+
+test('describeCodeql: explains why nothing would change', () => {
+  assert.match(describeCodeql({ ...jsReady, status: 'configured' }), /already on/);
+  assert.match(describeCodeql({ ...jsReady, languages: [] }), /no supported language/);
+  assert.match(describeCodeql({ ...jsReady, hasWorkflow: true }), /existing CodeQL workflow/);
+  assert.match(describeCodeql({ status: 'unknown', languages: [], hasWorkflow: false }), /could not be read/);
+  assert.match(describeCodeql(jsReady), /off; would scan actions, javascript-typescript/);
 });

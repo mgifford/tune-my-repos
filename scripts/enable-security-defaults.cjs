@@ -10,6 +10,7 @@
  *   - Dependabot security updates
  *   - Secret scanning + push protection   (public repos; private needs GHAS)
  *   - Private vulnerability reporting     (public repos only)
+ *   - CodeQL default setup                (public repos only, and only with --codeql)
  * It also detects package ecosystems from root manifests and writes a
  * proposed .github/dependabot.yml to --out-dir for REVIEW. It never commits
  * files to repositories or opens PRs.
@@ -21,6 +22,9 @@
  *   --apply            perform writes (default: dry run, read-only)
  *   --repos a,b,c      only these repository names (default: all owned, non-fork, non-archived)
  *   --include-forks    also process forks
+ *   --codeql           also turn on CodeQL default setup where GitHub detects a
+ *                      supported language. Skips repositories that already run
+ *                      CodeQL from a workflow, because default setup disables it.
  *   --out-dir <dir>    where proposed dependabot.yml files go (default: ./dependabot-proposals)
  * Env:   GITHUB_TOKEN - fine-grained PAT, repository access limited to the
  *        repos to change, with: Administration (read+write), Contents (read),
@@ -78,11 +82,12 @@ function buildDependabotYml(ecosystems) {
 }
 
 function parseArgs(argv) {
-  const opts = { apply: false, includeForks: false, repos: null, owner: null, outDir: 'dependabot-proposals' };
+  const opts = { apply: false, includeForks: false, codeql: false, repos: null, owner: null, outDir: 'dependabot-proposals' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') opts.apply = true;
     else if (a === '--include-forks') opts.includeForks = true;
+    else if (a === '--codeql') opts.codeql = true;
     else if (a === '--owner') opts.owner = argv[++i];
     else if (a === '--repos') opts.repos = new Set((argv[++i] || '').split(',').filter(Boolean));
     else if (a === '--out-dir') opts.outDir = argv[++i];
@@ -127,6 +132,33 @@ async function listRepos(api, owner, opts) {
     (!opts.repos || opts.repos.has(r.name)));
 }
 
+// CodeQL default setup: https://docs.github.com/en/rest/code-scanning/code-scanning
+// GitHub reports the languages it can scan, so nothing is guessed here.
+async function readCodeql(api, repo) {
+  const base = `/repos/${repo.full_name}`;
+  const unknown = { status: 'unknown', languages: [], hasWorkflow: false };
+  const setup = await api('GET', `${base}/code-scanning/default-setup`);
+  if (setup.status !== 200) return unknown;
+  // "javascript" and "typescript" repeat the combined "javascript-typescript".
+  const languages = (setup.data.languages || []).filter((l) => l !== 'javascript' && l !== 'typescript');
+  const wf = await api('GET', `${base}/contents/.github/workflows`);
+  if (wf.status !== 200 && wf.status !== 404) return unknown;
+  const hasWorkflow = wf.status === 200 && wf.data.some((f) => /codeql/i.test(f.name));
+  return { status: setup.data.state, languages, hasWorkflow };
+}
+
+function canEnableCodeql(codeql) {
+  return Boolean(codeql) && codeql.status === 'not-configured' && codeql.languages.length > 0 && !codeql.hasWorkflow;
+}
+
+function describeCodeql(codeql) {
+  if (codeql.status === 'configured') return 'already on';
+  if (codeql.status !== 'not-configured') return 'could not be read; left alone';
+  if (codeql.hasWorkflow) return 'left alone; an existing CodeQL workflow would be disabled';
+  if (!codeql.languages.length) return 'left alone; no supported language detected';
+  return `off; would scan ${codeql.languages.join(', ')}`;
+}
+
 async function readState(api, repo) {
   const base = `/repos/${repo.full_name}`;
   const sa = repo.security_and_analysis || {};
@@ -154,6 +186,9 @@ function plannedActions(repo, state) {
     });
   }
   if (isPublic && !state.privateReporting) actions.push({ name: 'Private vulnerability reporting', method: 'PUT', route: `/repos/${repo.full_name}/private-vulnerability-reporting` });
+  if (isPublic && canEnableCodeql(state.codeql)) {
+    actions.push({ name: 'CodeQL default setup', method: 'PATCH', route: `/repos/${repo.full_name}/code-scanning/default-setup`, body: { state: 'configured' } });
+  }
   return actions;
 }
 
@@ -180,24 +215,26 @@ async function main() {
   let changes = 0;
   for (const repo of repos) {
     const state = await readState(api, repo);
+    if (opts.codeql && !repo.private) state.codeql = await readCodeql(api, repo);
     const actions = plannedActions(repo, state);
     const cfg = await proposeConfig(api, repo, opts.outDir);
     console.log(`\n${repo.full_name} (${repo.private ? 'private' : 'public'})`);
     console.log(`  ecosystems: ${cfg.ecosystems.join(', ') || 'none detected'}; dependabot.yml: ${cfg.hasDependabotYml ? 'present' : 'missing'}${cfg.written ? ` -> proposal ${cfg.written}` : ''}`);
+    if (state.codeql) console.log(`  CodeQL: ${describeCodeql(state.codeql)}`);
     if (!actions.length) console.log('  settings: already at baseline');
     for (const a of actions) {
       if (!opts.apply) { console.log(`  would enable: ${a.name}`); continue; }
       const res = await api(a.method, a.route, a.body);
       const ok = res.status >= 200 && res.status < 300;
       if (ok) changes++;
-      console.log(`  ${ok ? 'enabled' : `FAILED (HTTP ${res.status})`}: ${a.name}`);
+      console.log(`  ${ok ? (res.status === 202 ? 'requested (GitHub is still setting it up)' : 'enabled') : `FAILED (HTTP ${res.status})`}: ${a.name}`);
     }
   }
-  console.log(`\nDone. ${opts.apply ? `${changes} settings enabled.` : 'No changes made. Re-run with --apply to write.'}`);
+  console.log(`\nDone. ${opts.apply ? `${changes} settings enabled or requested.` : 'No changes made. Re-run with --apply to write.'}`);
 }
 
 if (require.main === module) {
   main().catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { detectEcosystems, buildDependabotYml, parseArgs, plannedActions };
+module.exports = { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readCodeql, describeCodeql };
