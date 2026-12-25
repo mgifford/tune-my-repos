@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readCodeql, describeCodeql } = require('../scripts/enable-security-defaults.cjs');
+const { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readState, readCodeql, describeCodeql } = require('../scripts/enable-security-defaults.cjs');
 
 const allOff = { alerts: false, securityUpdates: false, secretScanning: false, pushProtection: false, privateReporting: false };
 
@@ -117,4 +117,24 @@ test('describeCodeql: explains why nothing would change', () => {
   assert.match(describeCodeql({ ...jsReady, hasWorkflow: true }), /existing CodeQL workflow/);
   assert.match(describeCodeql({ status: 'unknown', languages: [], hasWorkflow: false }), /could not be read/);
   assert.match(describeCodeql(jsReady), /off; would scan actions, javascript-typescript/);
+});
+
+test('readState: reads secret scanning from the repository itself, because the list omits it', async () => {
+  const api = fakeApi({
+    '/repos/o/r': { status: 200, data: { security_and_analysis: {
+      secret_scanning: { status: 'enabled' }, secret_scanning_push_protection: { status: 'disabled' },
+    } } },
+  });
+  const state = await readState(api, publicRepo);
+  assert.equal(state.secretScanning, true);
+  assert.equal(state.pushProtection, false);
+});
+
+test('readState: secret scanning that cannot be read is unknown and is left alone', async () => {
+  for (const reply of [{ status: 403, data: null }, { status: 200, data: {} }]) {
+    const state = await readState(fakeApi({ '/repos/o/r': reply }), publicRepo);
+    assert.equal(state.secretScanning, null);
+    assert.equal(state.pushProtection, null);
+    assert.ok(!plannedActions(publicRepo, state).some((a) => a.name.startsWith('Secret scanning')));
+  }
 });

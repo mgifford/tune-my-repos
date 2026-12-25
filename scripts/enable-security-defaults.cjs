@@ -161,15 +161,18 @@ function describeCodeql(codeql) {
 
 async function readState(api, repo) {
   const base = `/repos/${repo.full_name}`;
-  const sa = repo.security_and_analysis || {};
+  // The repository list omits security_and_analysis, so read the repository itself.
+  const detail = await api('GET', base);
+  const sa = detail.status === 200 ? detail.data.security_and_analysis : null;
   const alerts = await api('GET', `${base}/vulnerability-alerts`);
   const fixes = await api('GET', `${base}/automated-security-fixes`);
   const pvr = await api('GET', `${base}/private-vulnerability-reporting`);
   return {
     alerts: alerts.status === 204,
     securityUpdates: fixes.status === 200 && fixes.data && fixes.data.enabled === true,
-    secretScanning: (sa.secret_scanning || {}).status === 'enabled',
-    pushProtection: (sa.secret_scanning_push_protection || {}).status === 'enabled',
+    // null means it could not be read, which is not the same as off.
+    secretScanning: sa ? (sa.secret_scanning || {}).status === 'enabled' : null,
+    pushProtection: sa ? (sa.secret_scanning_push_protection || {}).status === 'enabled' : null,
     privateReporting: pvr.status === 200 && pvr.data && pvr.data.enabled === true,
   };
 }
@@ -179,7 +182,7 @@ function plannedActions(repo, state) {
   const actions = [];
   if (!state.alerts) actions.push({ name: 'Dependabot alerts', method: 'PUT', route: `/repos/${repo.full_name}/vulnerability-alerts` });
   if (!state.securityUpdates) actions.push({ name: 'Dependabot security updates', method: 'PUT', route: `/repos/${repo.full_name}/automated-security-fixes` });
-  if (isPublic && (!state.secretScanning || !state.pushProtection)) {
+  if (isPublic && (state.secretScanning === false || state.pushProtection === false)) {
     actions.push({
       name: 'Secret scanning + push protection', method: 'PATCH', route: `/repos/${repo.full_name}`,
       body: { security_and_analysis: { secret_scanning: { status: 'enabled' }, secret_scanning_push_protection: { status: 'enabled' } } },
@@ -220,6 +223,7 @@ async function main() {
     const cfg = await proposeConfig(api, repo, opts.outDir);
     console.log(`\n${repo.full_name} (${repo.private ? 'private' : 'public'})`);
     console.log(`  ecosystems: ${cfg.ecosystems.join(', ') || 'none detected'}; dependabot.yml: ${cfg.hasDependabotYml ? 'present' : 'missing'}${cfg.written ? ` -> proposal ${cfg.written}` : ''}`);
+    if (!repo.private && state.secretScanning === null) console.log('  secret scanning: could not be read; left alone');
     if (state.codeql) console.log(`  CodeQL: ${describeCodeql(state.codeql)}`);
     if (!actions.length) console.log('  settings: already at baseline');
     for (const a of actions) {
@@ -237,4 +241,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });
 }
 
-module.exports = { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readCodeql, describeCodeql };
+module.exports = { detectEcosystems, buildDependabotYml, parseArgs, plannedActions, readState, readCodeql, describeCodeql };
