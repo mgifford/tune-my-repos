@@ -449,6 +449,10 @@ Nothing here calls a model at runtime. Three mechanisms keep the cost of watchin
   pull requests from people, changed recommended actions, repositories added or removed. A quiet run is
   one line. The workflow writes it to the private data repository only, because it names repositories
   with urgent alerts. It is not uploaded as an artifact.
+- **Scheduled workflow health.** `node scripts/report-scheduled-health.cjs --rollup <rollup>` lists the
+  scheduled workflows that are failing now, for how many runs in a row and since when, plus any that
+  GitHub switched off for inactivity. It makes two requests per repository. The workflow writes it to
+  the private data repository beside the digest.
 - **Summary.** `node scripts/generate-digest.cjs --current <rollup> --summary` prints about ten lines of
   totals. Give a reviewer (a person or a model) the digest and the summary, not the rollup.
 
