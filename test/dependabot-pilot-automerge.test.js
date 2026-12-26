@@ -73,3 +73,13 @@ test('auto-merge step: a PR still waiting on checks gets auto-merge queued', () 
 test('auto-merge step: any other gh failure still fails the job', () => {
   assert.notEqual(runStep('BLOCKED', 1).status, 0);
 });
+
+// GitHub blocks pull_request_target on public repositories by default, so the
+// workflow would fail to start without any job or log.
+test('pilot workflow uses the pull_request event and only checks out the base commit', () => {
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+  const code = workflow.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+  assert.match(code, /^on:\n {2}pull_request:$/m);
+  assert.doesNotMatch(code, /pull_request_target/);
+  assert.doesNotMatch(code, /ref: .*(head\.(sha|ref)|github\.(sha|ref|head_ref))/);
+});
