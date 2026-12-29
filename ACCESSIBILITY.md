@@ -1,0 +1,49 @@
+# Accessibility
+
+This project targets WCAG 2.2 AA for its own pages. This file says where accessibility is checked. It does not claim conformance.
+
+## Where the shared site check lives
+
+The code is in this repository, in [`.github/actions/site-check`](.github/actions/site-check/). Other repositories do not copy it. Each has a small workflow that calls it at a fixed commit, so a change here reaches them only when they update that commit.
+
+| Repository | Workflow | Job to look for |
+| --- | --- | --- |
+| tune-my-repos | [`site-check.yml`](.github/workflows/site-check.yml) | Site check |
+| [open-scans](https://github.com/mgifford/open-scans) | [`site-check.yml`](https://github.com/mgifford/open-scans/blob/main/.github/workflows/site-check.yml) | Site check |
+| [ox.ca](https://github.com/mgifford/ox.ca) | [`quality.yml`](https://github.com/mgifford/ox.ca/blob/main/.github/workflows/quality.yml) | quality |
+| [STYLES.md](https://github.com/mgifford/STYLES.md) | [`accessibility-scan.yml`](https://github.com/mgifford/STYLES.md/blob/main/.github/workflows/accessibility-scan.yml) | Site check |
+
+[contrast-plus](https://github.com/mgifford/contrast-plus/blob/main/ACCESSIBILITY.md) does not use the shared check. It has its own Playwright and axe-core tests, which also cover interactive states.
+
+When a repository starts or stops using the check, update this table.
+
+## Where to find the results
+
+1. Open a pull request and go to its **Checks** tab.
+2. Select the job named in the table.
+3. Read the job summary. It lists new problems, problems already on the live site, and results that need a person.
+
+The [Tune My Repos dashboard](https://mgifford.github.io/tune-my-repos/) does not show these results.
+
+## What the check does
+
+It loads pages of the built site in Chrome, in light and dark mode, and compares them with the live site.
+
+- **Fails on new problems:** axe-core failures for WCAG 2.2 A and AA rules, JavaScript errors, missing files, and broken internal links.
+- **Lists for a person to review:** results axe-core could not decide, and pages that scroll sideways at 320 CSS pixels.
+- **Does not test:** keyboard use, focus, open menus, form errors, forced colours, or assistive technology.
+
+A failed check stops a merge only if the repository makes it a required check. A pass does not show WCAG conformance.
+
+## Other checks in this repository
+
+- [`accessibility.yml`](.github/workflows/accessibility.yml) scans the published home page after each push to `main` and once a month, and files issues for what it finds.
+- `npm run browser:regressions` checks the loading state with axe-core in light and dark mode. It also runs in the site check workflow.
+
+## Add the check to another repository
+
+Follow the example in [`action.yml`](.github/actions/site-check/action.yml), then add the repository to the table above.
+
+## Report a barrier
+
+[Open an issue](https://github.com/mgifford/tune-my-repos/issues). Say which page, what you expected, what happened, and which browser and assistive technology you used.
