@@ -435,6 +435,22 @@ validator, rollup generator, and fixture-conformance test suites in `test/`.
 verifies that the local `config.js` and `.env` token paths are wired. It uses the browser packages
 installed by the site-check action; run `npm ci --prefix .github/actions/site-check` first.
 
+### Shared site check for other repositories
+
+`.github/actions/site-check` checks a built static site on a pull request, in the Chrome that GitHub's
+runners already have. Only problems the live site does not already have fail it.
+
+| Result | Effect |
+| --- | --- |
+| axe failure for a WCAG 2.2 A or AA rule, in light or dark mode | Blocks |
+| JavaScript error, missing file or broken internal link | Blocks |
+| axe result marked incomplete, or sideways page scrolling at 320 CSS pixels | Listed for human review |
+| Third-party request that failed | Listed |
+
+It loads pages in their first state only. It does not test keyboard use, focus, open menus, form errors,
+forced colours or assistive technology, and a pass does not show WCAG conformance. Usage and inputs are
+in [`action.yml`](.github/actions/site-check/action.yml).
+
 ### Keeping monitoring cheap
 
 Nothing here calls a model at runtime. Three mechanisms keep the cost of watching many repositories low:

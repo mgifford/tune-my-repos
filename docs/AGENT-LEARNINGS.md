@@ -261,3 +261,14 @@ available to the next query.
 - Confidence: high
 - Review after: 2027-03-31
 - Status: current
+
+### 2026-12-29 — Select axe rules by WCAG tag, not by impact
+- Scope: `.github/actions/site-check/site-check.cjs`.
+- Lesson: axe leaves `target-size` off by default, so a default run filtered by
+  impact never tests WCAG 2.2 target size, and an impact filter hides moderate
+  A and AA failures. Name the A and AA tags, including `wcag22aa`, instead.
+- Evidence: the "tests dark mode, WCAG 2.2 A and AA rules" test in
+  `test/site-check.test.js`, with axe-core 4.14.1.
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current

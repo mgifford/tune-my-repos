@@ -1,21 +1,30 @@
 'use strict';
 // Site check: serve a static site the way GitHub Pages does, open its pages in
 // Chrome, and report JavaScript errors, files that fail to load, broken
-// internal links and serious axe issues. Problems the live site already has
-// are listed but do not fail the check, so existing issues do not block every
-// update. See action.yml for inputs.
+// internal links and axe failures for WCAG A and AA rules in light and dark mode.
+// Problems the live site already has are listed but do not fail the check, so
+// existing issues do not block every update. Results that a tool cannot settle
+// (incomplete axe checks, sideways scrolling at 320 CSS pixels) are listed for a
+// person to review and never fail the check. See action.yml for inputs.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 
 const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe'];
+// Signals, not verdicts: axe could not decide, or an SC 1.4.10 exception may apply.
+const REVIEW = ['axe-incomplete', 'reflow'];
+// Naming the WCAG 2.2 tag also turns on target-size, which axe leaves off by default.
+const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const SCHEMES = ['light', 'dark'];
 const LABELS = {
   'js-error': 'JavaScript error',
   'console-error': 'Console error',
   'missing-file': 'File failed to load',
   'broken-link': 'Broken internal link',
   axe: 'Accessibility (axe)',
+  'axe-incomplete': 'Accessibility (axe could not decide)',
+  reflow: 'Possible reflow barrier (WCAG 1.4.10)',
   'third-party': 'Third-party request failed',
 };
 const MAX_LINKS = 100;
@@ -85,6 +94,8 @@ function toSitePath(url, siteUrl) {
   return `/${url.slice(siteUrl.length)}`.replace(/[?#].*$/, '');
 }
 
+const isIgnored = (sitePath, prefixes) => prefixes.some((prefix) => sitePath.startsWith(prefix));
+
 function pickPages(links, siteUrl, max) {
   const pages = ['/'];
   for (const link of links) {
@@ -96,14 +107,16 @@ function pickPages(links, siteUrl, max) {
 }
 
 function compareProblems(prProblems, liveProblems) {
-  const key = (p) => `${p.kind}|${p.page}|${p.detail}`;
+  const key = (p) => `${p.kind}|${p.page}|${p.scheme || ''}|${p.detail}`;
   const live = new Map();
   for (const p of liveProblems || []) {
     if (!live.has(key(p)) || (p.count || 0) > (live.get(key(p)).count || 0)) live.set(key(p), p);
   }
-  const result = { newProblems: [], existingProblems: [], nonBlocking: [] };
+  const result = { newProblems: [], existingProblems: [], review: [], nonBlocking: [] };
   for (const p of prProblems) {
-    if (!BLOCKING.includes(p.kind)) result.nonBlocking.push(p);
+    if (REVIEW.includes(p.kind)) {
+      result.review.push({ ...p, onLive: live.has(key(p)) && p.count <= live.get(key(p)).count });
+    } else if (!BLOCKING.includes(p.kind)) result.nonBlocking.push(p);
     else if (!liveProblems) result.newProblems.push(p);
     else if (p.kind === 'axe') {
       const liveCount = live.has(key(p)) ? live.get(key(p)).count : 0;
@@ -115,12 +128,26 @@ function compareProblems(prProblems, liveProblems) {
 
 function describe(p) {
   const detail = String(p.detail).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 300);
-  const count = p.kind === 'axe' ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
-  return `${LABELS[p.kind]} on \`${p.page}\`: ${detail}${count}`;
+  const mode = p.scheme ? `, ${p.scheme} mode` : '';
+  const isAxe = p.kind === 'axe' || p.kind === 'axe-incomplete';
+  const count = isAxe ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
+  const example = p.example ? `, for example \`${String(p.example).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 150)}\`` : '';
+  return `${LABELS[p.kind]} on \`${p.page}\`: ${detail}${mode}${count}${example}${p.onLive ? ' (also on the live site)' : ''}`;
+}
+
+// Report a rule once when it has the same result in light and dark mode.
+function mergeSchemes(list) {
+  const merged = new Map();
+  for (const p of list) {
+    const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive].join('|');
+    if (merged.has(k)) merged.get(k).scheme = SCHEMES.join(' and ');
+    else merged.set(k, { ...p });
+  }
+  return [...merged.values()];
 }
 
 function renderSummary({ result, pages, liveUrl, comparisonNote }) {
-  const n = result.newProblems.length;
+  const n = mergeSchemes(result.newProblems).length;
   const lines = ['## Site check', ''];
   lines.push(n ? `**Result: failed.** ${n} new problem(s).` : '**Result: passed.** No new problems.');
   lines.push('', `Checked ${pages.length} page(s): ${pages.map((p) => `\`${p}\``).join(', ')}.`);
@@ -128,19 +155,49 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
     ? `Compared with the live site: ${liveUrl}`
     : `No live comparison${comparisonNote ? ` (${comparisonNote})` : ''}, so every problem counts as new.`);
   const section = (title, list) => {
-    if (list.length) lines.push('', `### ${title}`, '', ...list.map((p) => `- ${describe(p)}`));
+    if (list.length) lines.push('', `### ${title}`, '', ...mergeSchemes(list).map((p) => `- ${describe(p)}`));
   };
   section('New problems', result.newProblems);
   section('Already on the live site (not blocking)', result.existingProblems);
+  section('Needs human review (not blocking)', result.review);
   section('Third-party requests that failed (not blocking)', result.nonBlocking);
+  lines.push('', 'Automated checks find only some barriers. A pass does not show WCAG conformance.');
   return `${lines.join('\n')}\n`;
 }
 
-async function inspectSite(context, siteUrl, pages, axeSource, axeImpacts) {
+async function runAxe(page, axeSource, axeTags) {
+  await page.addScriptTag({ content: axeSource });
+  return page.evaluate(async (tags) => {
+    const { violations, incomplete } = await window.axe.run(document, {
+      runOnly: { type: 'tag', values: tags },
+      resultTypes: ['violations', 'incomplete'],
+    });
+    const brief = (list) => list.map((v) => ({ id: v.id, count: v.nodes.length, example: v.nodes[0].target.flat().join(' ') }));
+    return { violations: brief(violations), incomplete: brief(incomplete) };
+  }, axeTags);
+}
+
+// How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
+// on their own, such as a wide table in a scrolling box, do not count.
+async function sidewaysScroll(page) {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.waitForTimeout(300);
+  const distance = await page.evaluate(() => {
+    const reach = (left) => { window.scrollTo({ left, behavior: 'instant' }); return Math.abs(window.scrollX); };
+    const furthest = Math.max(reach(100000), reach(-100000));
+    window.scrollTo({ left: 0, behavior: 'instant' });
+    return Math.round(furthest);
+  });
+  await page.setViewportSize(original);
+  return distance;
+}
+
+async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths }) {
   const problems = [];
   const seen = new Set();
   const add = (kind, page, detail, extra) => {
-    const k = `${kind}|${page}|${detail}`;
+    const k = `${kind}|${page}|${(extra && extra.scheme) || ''}|${detail}`;
     if (!seen.has(k)) { seen.add(k); problems.push({ kind, page, detail, ...extra }); }
   };
   const clean = (text) => String(text).split(siteUrl).join('/');
@@ -151,6 +208,7 @@ async function inspectSite(context, siteUrl, pages, axeSource, axeImpacts) {
     const failed = (url, why) => {
       if (linkPhase) return;
       const sp = toSitePath(url, siteUrl);
+      if (sp !== null && isIgnored(sp, ignorePaths)) return;
       if (sp !== null) add('missing-file', pagePath, `${sp} (${why})`);
       else if (/^https?:/.test(url)) add('third-party', pagePath, `${url.replace(/[?#].*$/, '')} (${why})`);
     };
@@ -164,13 +222,14 @@ async function inspectSite(context, siteUrl, pages, axeSource, axeImpacts) {
       if (why !== 'net::ERR_ABORTED') failed(r.url(), why);
     });
     try {
+      await page.emulateMedia({ colorScheme: SCHEMES[0] });
       await page.goto(siteUrl + pagePath.slice(1), { waitUntil: 'load', timeout: 30000 });
       await page.waitForTimeout(500);
       // Fetch links from inside the page, so they resolve the same way the page did.
       const links = [];
       for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href.replace(/#.*$/, '')))) {
         const sp = toSitePath(href, siteUrl);
-        if (sp === null || checkedLinks.has(sp) || checkedLinks.size >= MAX_LINKS) continue;
+        if (sp === null || isIgnored(sp, ignorePaths) || checkedLinks.has(sp) || checkedLinks.size >= MAX_LINKS) continue;
         checkedLinks.add(sp);
         links.push([href, sp]);
       }
@@ -179,10 +238,19 @@ async function inspectSite(context, siteUrl, pages, axeSource, axeImpacts) {
         links.map(([href]) => href));
       linkPhase = false;
       statuses.forEach((s, i) => { if (s === 'no response' || s >= 400) add('broken-link', pagePath, `${links[i][1]} (${s})`); });
-      await page.addScriptTag({ content: axeSource });
-      const violations = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations
-        .map((v) => ({ id: v.id, impact: v.impact, count: v.nodes.length })));
-      for (const v of violations) if (axeImpacts.includes(v.impact)) add('axe', pagePath, v.id, { count: v.count });
+      for (const scheme of SCHEMES) {
+        if (scheme !== SCHEMES[0]) {
+          // Load again, as scripts may read the preference only once, and let colour transitions finish.
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.reload({ waitUntil: 'load', timeout: 30000 });
+          await page.waitForTimeout(500);
+        }
+        const { violations, incomplete } = await runAxe(page, axeSource, axeTags);
+        for (const v of violations) add('axe', pagePath, v.id, { scheme, count: v.count, example: v.example });
+        for (const v of incomplete) add('axe-incomplete', pagePath, v.id, { scheme, count: v.count, example: v.example });
+      }
+      const distance = await sidewaysScroll(page);
+      if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
     } catch (e) {
       add('missing-file', pagePath, `${pagePath} did not load (${e.message.split('\n')[0]})`);
     }
@@ -200,8 +268,8 @@ async function runCheck(opts) {
     basePath: opts.basePath,
     liveUrl: opts.liveUrl,
   });
-  const axeImpacts = opts.axeImpacts || ['serious', 'critical'];
   const axeSource = fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')), 'axe.min.js'), 'utf8');
+  const settings = { axeSource, axeTags: opts.axeTags || WCAG_AA_TAGS, ignorePaths: opts.ignorePaths || [] };
   const { chromium } = require('playwright-core');
   const server = await startStaticServer(siteDir, site.basePath);
   // Serve the copy under a name that is not localhost, and treat it as secure like the
@@ -219,22 +287,22 @@ async function runCheck(opts) {
       const home = await context.newPage();
       const hrefs = await home.goto(localUrl, { timeout: 30000 }).then(() => home.$$eval('a[href]', (as) => as.map((a) => a.href)), () => []);
       await home.close();
-      pages = pickPages(hrefs, localUrl, opts.maxPages || 10);
+      pages = pickPages(hrefs.filter((href) => !isIgnored(toSitePath(href, localUrl) || '', settings.ignorePaths)), localUrl, opts.maxPages || 10);
     }
-    const prProblems = await inspectSite(context, localUrl, pages, axeSource, axeImpacts);
+    const prProblems = await inspectSite(context, localUrl, pages, settings);
     let liveProblems = null;
     let comparisonNote = '';
     let liveUrl = site.liveUrl;
     if (liveUrl) {
       const status = await context.request.get(liveUrl, { timeout: 15000 }).then((r) => r.status(), (e) => e.message.split('\n')[0]);
-      if (status === 200) liveProblems = await inspectSite(context, liveUrl, pages, axeSource, axeImpacts);
+      if (status === 200) liveProblems = await inspectSite(context, liveUrl, pages, settings);
       else { comparisonNote = `${liveUrl} returned ${status}`; liveUrl = null; }
     } else comparisonNote = 'turned off';
     let result = compareProblems(prProblems, liveProblems);
     if (liveProblems && result.newProblems.length) {
       // Check the live pages once more so a passing glitch there does not count as new.
       const again = [...new Set(result.newProblems.map((p) => p.page))];
-      liveProblems.push(...await inspectSite(context, liveUrl, again, axeSource, axeImpacts));
+      liveProblems.push(...await inspectSite(context, liveUrl, again, settings));
       result = compareProblems(prProblems, liveProblems);
     }
     return { result, pages, liveUrl, comparisonNote };
@@ -245,21 +313,23 @@ async function runCheck(opts) {
 }
 
 async function main(env) {
+  const sitePath = (p) => (p.startsWith('/') ? p : `/${p}`);
   const list = (v) => (v || '').split(/[\s,]+/).filter(Boolean);
   const report = await runCheck({
     siteDir: env.SITE_DIR,
     repository: env.GITHUB_REPOSITORY,
-    pages: list(env.PAGES).map((p) => (p.startsWith('/') ? p : `/${p}`)),
+    pages: list(env.PAGES).map(sitePath),
     maxPages: Number(env.MAX_PAGES) || 10,
     basePath: env.BASE_PATH,
     liveUrl: env.LIVE_URL,
-    axeImpacts: list(env.AXE_IMPACTS || 'serious,critical'),
+    axeTags: list(env.AXE_TAGS || WCAG_AA_TAGS.join(',')),
+    ignorePaths: list(env.IGNORE_PATHS).map(sitePath),
     chromePath: env.CHROME_PATH,
   });
   const md = renderSummary(report);
   process.stdout.write(md);
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md);
-  for (const p of report.result.newProblems.slice(0, 10)) {
+  for (const p of mergeSchemes(report.result.newProblems).slice(0, 10)) {
     console.log(`::error title=Site check::${describe(p).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
   }
   return report.result.newProblems.length ? 1 : 0;
@@ -272,4 +342,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, compareProblems, renderSummary, runCheck };
+module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, runCheck };

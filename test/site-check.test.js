@@ -9,6 +9,7 @@ const {
   deriveSite,
   resolveStaticPath,
   pickPages,
+  isIgnored,
   compareProblems,
   renderSummary,
   runCheck,
@@ -130,6 +131,50 @@ test('renderSummary: states the result in words and says when there was no compa
   assert.match(passed, /\*\*Result: passed\.\*\*/);
 });
 
+test('compareProblems: axe results are compared per colour mode', () => {
+  const pr = [
+    { kind: 'axe', page: '/', detail: 'color-contrast', scheme: 'light', count: 1 },
+    { kind: 'axe', page: '/', detail: 'color-contrast', scheme: 'dark', count: 1 },
+  ];
+  const live = [{ kind: 'axe', page: '/', detail: 'color-contrast', scheme: 'light', count: 1 }];
+  const result = compareProblems(pr, live);
+  assert.deepEqual(result.newProblems.map((p) => p.scheme), ['dark']);
+  assert.deepEqual(result.existingProblems.map((p) => p.scheme), ['light']);
+});
+
+test('compareProblems: incomplete axe results and reflow go to human review, with or without a live site', () => {
+  const pr = [
+    { kind: 'axe-incomplete', page: '/', detail: 'color-contrast', scheme: 'light', count: 2 },
+    { kind: 'reflow', page: '/', detail: 'the page scrolls sideways at 320 CSS pixels', count: 80 },
+  ];
+  assert.deepEqual(compareProblems(pr, null).newProblems, []);
+  assert.equal(compareProblems(pr, null).review.length, 2);
+  const compared = compareProblems(pr, [pr[1]]);
+  assert.deepEqual(compared.newProblems, []);
+  assert.deepEqual(compared.review.map((p) => [p.kind, p.onLive]), [['axe-incomplete', false], ['reflow', true]]);
+});
+
+test('renderSummary: names the colour mode, merges both modes, and lists what needs a person', () => {
+  const both = ['light', 'dark'].map((scheme) => ({ kind: 'axe', page: '/', detail: 'image-alt', scheme, count: 1 }));
+  const result = compareProblems([
+    ...both,
+    { kind: 'axe', page: '/', detail: 'color-contrast', scheme: 'dark', count: 2 },
+    { kind: 'reflow', page: '/', detail: 'the page scrolls sideways at 320 CSS pixels', count: 80 },
+  ], null);
+  const md = renderSummary({ result, pages: ['/'], liveUrl: null, comparisonNote: 'turned off' });
+  assert.match(md, /2 new problem\(s\)/);
+  assert.match(md, /image-alt, light and dark mode, 1 element/);
+  assert.match(md, /color-contrast, dark mode, 2 element/);
+  assert.match(md, /### Needs human review \(not blocking\)[\s\S]*320 CSS pixels/);
+  assert.match(md, /does not show WCAG conformance/);
+});
+
+test('isIgnored: matches whole path prefixes only', () => {
+  assert.equal(isIgnored('/reports/a.html', ['/reports/']), true);
+  assert.equal(isIgnored('/reports.html', ['/reports/']), false);
+  assert.equal(isIgnored('/reports/a.html', []), false);
+});
+
 // --- End to end in a real browser (skipped when Chrome or the action's packages are missing) ---
 
 function browserAvailable() {
@@ -171,4 +216,27 @@ test('runCheck: finds only what the PR breaks, compared with a live copy', { ski
   const found = result.newProblems.map((p) => p.kind).sort();
   assert.deepEqual(found, ['broken-link', 'js-error', 'missing-file']);
   assert.ok(result.existingProblems.some((p) => p.kind === 'axe' && p.detail === 'image-alt'));
+});
+
+test('runCheck: tests dark mode, WCAG 2.2 A and AA rules, reflow and ignored paths', { skip: browserAvailable() }, async () => {
+  const dir = writeSite('modes', {
+    'index.html': `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Home</title>
+      <style>
+        body { background: #fff; color: #000 }
+        @media (prefers-color-scheme: dark) { body { background: #111 } p { color: #333 } }
+        .wide { width: 600px }
+        .small { display: inline-block; width: 10px; height: 10px; padding: 0; border: 0 }
+      </style>
+      <main><h1>Home</h1><p>Unreadable only in dark mode</p><div class="wide">Wide</div>
+      <button class="small" aria-label="One"></button><button class="small" aria-label="Two"></button>
+      <a href="big/missing.html">Not checked out</a></main></html>`,
+  });
+  const { result, pages } = await runCheck({ siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', ignorePaths: ['/big/'] });
+  const axe = result.newProblems.filter((p) => p.kind === 'axe').map((p) => `${p.detail}:${p.scheme}`);
+  assert.ok(axe.includes('color-contrast:dark'), axe.join());
+  assert.ok(!axe.includes('color-contrast:light'), axe.join());
+  assert.ok(axe.includes('target-size:light'), 'WCAG 2.2 AA target size is tested');
+  assert.ok(result.review.some((p) => p.kind === 'reflow'));
+  assert.ok(!result.newProblems.some((p) => p.kind === 'broken-link'));
+  assert.deepEqual(pages, ['/']);
 });
