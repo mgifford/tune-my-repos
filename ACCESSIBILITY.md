@@ -17,6 +17,9 @@ The code is in this repository, in [`.github/actions/site-check`](.github/action
 | [OpenWealth](https://github.com/mgifford/OpenWealth) | [`accessibility-scan.yml`](https://github.com/mgifford/OpenWealth/blob/main/.github/workflows/accessibility-scan.yml) | Site check |
 | [We4Authors](https://github.com/mgifford/We4Authors) | [`quality-checks.yml`](https://github.com/mgifford/We4Authors/blob/main/.github/workflows/quality-checks.yml) | build-and-test |
 | [a11y-svg](https://github.com/mgifford/a11y-svg) | [`quality.yml`](https://github.com/mgifford/a11y-svg/blob/main/.github/workflows/quality.yml) | Site check |
+| [inclusive-emergency-readiness](https://github.com/mgifford/inclusive-emergency-readiness) | [`accessibility-test.yml`](https://github.com/mgifford/inclusive-emergency-readiness/blob/main/.github/workflows/accessibility-test.yml) | Site check |
+| [top-task-finder](https://github.com/mgifford/top-task-finder) | [`site-check.yml`](https://github.com/mgifford/top-task-finder/blob/main/.github/workflows/site-check.yml) | Site check |
+| [pdf-crawler](https://github.com/mgifford/pdf-crawler) | [`site-check.yml`](https://github.com/mgifford/pdf-crawler/blob/main/.github/workflows/site-check.yml) | Site check |
 
 [contrast-plus](https://github.com/mgifford/contrast-plus/blob/main/ACCESSIBILITY.md) does not use the shared check. It has its own Playwright and axe-core tests, which also cover interactive states.
 
