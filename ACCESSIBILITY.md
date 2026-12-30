@@ -12,6 +12,11 @@ The code is in this repository, in [`.github/actions/site-check`](.github/action
 | [open-scans](https://github.com/mgifford/open-scans) | [`site-check.yml`](https://github.com/mgifford/open-scans/blob/main/.github/workflows/site-check.yml) | Site check |
 | [ox.ca](https://github.com/mgifford/ox.ca) | [`quality.yml`](https://github.com/mgifford/ox.ca/blob/main/.github/workflows/quality.yml) | quality |
 | [STYLES.md](https://github.com/mgifford/STYLES.md) | [`accessibility-scan.yml`](https://github.com/mgifford/STYLES.md/blob/main/.github/workflows/accessibility-scan.yml) | Site check |
+| [SUSTAINABILITY.md](https://github.com/mgifford/SUSTAINABILITY.md) | [`ci.yml`](https://github.com/mgifford/SUSTAINABILITY.md/blob/main/.github/workflows/ci.yml) | jekyll-build-check |
+| [accessible-buildings](https://github.com/mgifford/accessible-buildings) | [`accessibility.yml`](https://github.com/mgifford/accessible-buildings/blob/main/.github/workflows/accessibility.yml) | Site check |
+| [OpenWealth](https://github.com/mgifford/OpenWealth) | [`accessibility-scan.yml`](https://github.com/mgifford/OpenWealth/blob/main/.github/workflows/accessibility-scan.yml) | Site check |
+| [We4Authors](https://github.com/mgifford/We4Authors) | [`quality-checks.yml`](https://github.com/mgifford/We4Authors/blob/main/.github/workflows/quality-checks.yml) | build-and-test |
+| [a11y-svg](https://github.com/mgifford/a11y-svg) | [`quality.yml`](https://github.com/mgifford/a11y-svg/blob/main/.github/workflows/quality.yml) | Site check |
 
 [contrast-plus](https://github.com/mgifford/contrast-plus/blob/main/ACCESSIBILITY.md) does not use the shared check. It has its own Playwright and axe-core tests, which also cover interactive states.
 
