@@ -448,8 +448,9 @@ runners already have. Only problems the live site does not already have fail it.
 | Third-party request that failed | Listed |
 
 It loads pages in their first state only. It does not test keyboard use, focus, open menus, form errors,
-forced colours or assistive technology, and a pass does not show WCAG conformance. Usage and inputs are
-in [`action.yml`](.github/actions/site-check/action.yml). [ACCESSIBILITY.md](ACCESSIBILITY.md) lists the
+forced colours or assistive technology, and a pass does not show WCAG conformance. The
+[site check guide](docs/SITE-CHECK.md) covers setup, settings, running it on your computer and what it cannot
+catch. [ACCESSIBILITY.md](ACCESSIBILITY.md) lists the
 repositories that use it and where to find the results.
 
 ### Keeping monitoring cheap
