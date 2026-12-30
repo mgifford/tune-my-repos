@@ -39,7 +39,7 @@ It loads pages of the built site in Chrome, in light and dark mode, and compares
 
 - **Fails on new problems:** axe-core failures for WCAG 2.2 A and AA rules, JavaScript errors, missing files, and broken internal links.
 - **Lists for a person to review:** results axe-core could not decide, and pages that scroll sideways at 320 CSS pixels.
-- **Does not test:** keyboard use, focus, open menus, form errors, forced colours, or assistive technology.
+- **Does not test:** keyboard use, focus, open menus, form errors, forced colours, or assistive technology. The [guide](docs/SITE-CHECK.md#what-it-cannot-catch) has the full list.
 
 A failed check stops a merge only if the repository makes it a required check. A pass does not show WCAG conformance.
 
@@ -50,7 +50,7 @@ A failed check stops a merge only if the repository makes it a required check. A
 
 ## Add the check to another repository
 
-Follow the example in [`action.yml`](.github/actions/site-check/action.yml), then add the repository to the table above.
+Follow the [site check guide](docs/SITE-CHECK.md), then add the repository to the table above.
 
 ## Report a barrier
 
