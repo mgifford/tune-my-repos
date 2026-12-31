@@ -3,8 +3,9 @@ description: >-
   Serve a static GitHub Pages site from the checkout, open its pages in Chrome,
   and fail only on problems the live site does not already have: JavaScript
   errors, files that fail to load, broken internal links, and axe failures for
-  WCAG 2.2 A and AA rules in light or dark mode. Incomplete axe results and
-  sideways scrolling at 320 CSS pixels are listed for human review.
+  WCAG 2.2 A and AA rules in light or dark mode, and optionally with more
+  contrast. Incomplete axe results, text below AAA contrast and sideways
+  scrolling at 320 CSS pixels are listed for human review.
 
 # Use from a pull_request workflow in any repository (pin to a commit SHA):
 #
@@ -45,6 +46,9 @@ inputs:
   axe-tags:
     description: axe rule tags that count as problems. Add best-practice to block on those rules too.
     default: 'wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa'
+  more-contrast:
+    description: Set to true to run axe again in light and dark mode with prefers-contrast set to more. Doubles the page loads.
+    default: 'false'
   ignore-paths:
     description: Path prefixes to leave out of the page, link and missing-file checks, such as /reports/ when a sparse checkout omits that folder.
     default: ''
@@ -66,5 +70,6 @@ runs:
         BASE_PATH: ${{ inputs.base-path }}
         LIVE_URL: ${{ inputs.live-url }}
         AXE_TAGS: ${{ inputs.axe-tags }}
+        MORE_CONTRAST: ${{ inputs.more-contrast }}
         IGNORE_PATHS: ${{ inputs.ignore-paths }}
       run: node "$GITHUB_ACTION_PATH/site-check.cjs"
