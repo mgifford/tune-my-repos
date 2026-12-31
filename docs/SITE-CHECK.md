@@ -42,11 +42,12 @@ jobs:
           persist-credentials: false
 
       - name: Check the site
-        uses: mgifford/tune-my-repos/.github/actions/site-check@493c074b1216f657f92da3d1567ecab147f392b2
+        uses: mgifford/tune-my-repos/.github/actions/site-check@55eb059302a6fe34c34757de668babb625c2aa6f
         with:
           pages: |
             /
             /about.html
+          more-contrast: true
 ```
 
 ### Site with a build step
@@ -59,16 +60,20 @@ Pages builds, replace the last step above with:
         uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
 
       - name: Check the built site
-        uses: mgifford/tune-my-repos/.github/actions/site-check@493c074b1216f657f92da3d1567ecab147f392b2
+        uses: mgifford/tune-my-repos/.github/actions/site-check@55eb059302a6fe34c34757de668babb625c2aa6f
         with:
           site-dir: ./_site
           pages: |
             /
             /about/
+          more-contrast: true
 ```
 
 If the repository already has its own build, use that so the check sees what you
 publish.
+
+Both examples turn on `more-contrast`, which doubles the page loads. Leave that
+line out if the site has no `prefers-contrast` styles.
 
 ### Before you rely on it
 
