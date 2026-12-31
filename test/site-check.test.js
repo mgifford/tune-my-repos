@@ -12,6 +12,8 @@ const {
   isIgnored,
   compareProblems,
   renderSummary,
+  axeProblems,
+  parseSwitch,
   runCheck,
   startStaticServer,
 } = require(path.join(actionDir, 'site-check.cjs'));
@@ -169,6 +171,68 @@ test('renderSummary: names the colour mode, merges both modes, and lists what ne
   assert.match(md, /does not show WCAG conformance/);
 });
 
+test('compareProblems: more-contrast modes are compared with the live site in the same mode', () => {
+  const contrast = (scheme, count) => ({ kind: 'axe', page: '/', detail: 'color-contrast', scheme, count });
+  const result = compareProblems(
+    [contrast('dark', 1), contrast('dark, more contrast', 231)],
+    [contrast('dark', 1), contrast('light, more contrast', 231)],
+  );
+  assert.deepEqual(result.newProblems.map((p) => p.scheme), ['dark, more contrast']);
+  assert.deepEqual(result.existingProblems.map((p) => p.scheme), ['dark']);
+});
+
+test('axeProblems: AAA contrast is for review unless its tag is asked for, and undecided text is listed once', () => {
+  const aaa = { id: 'color-contrast-enhanced', count: 4, example: 'p', tags: ['cat.color', 'wcag2aaa', 'wcag146'] };
+  const aa = { id: 'color-contrast', count: 4, example: 'p', tags: ['cat.color', 'wcag2aa', 'wcag143'] };
+  const kinds = (run, tags) => axeProblems(run, tags).map((p) => `${p.kind}:${p.detail}`);
+  assert.deepEqual(kinds({ violations: [aaa], incomplete: [] }, ['wcag2aa']), ['contrast-aaa:color-contrast-enhanced']);
+  assert.deepEqual(kinds({ violations: [aaa], incomplete: [] }, ['wcag2aa', 'wcag2aaa']), ['axe:color-contrast-enhanced']);
+  assert.deepEqual(kinds({ violations: [], incomplete: [aa, aaa] }, ['wcag2aa']), ['axe-incomplete:color-contrast']);
+  assert.deepEqual(kinds({ violations: [], incomplete: [aaa] }, ['wcag2a']), ['axe-incomplete:color-contrast-enhanced']);
+});
+
+test('compareProblems: AAA contrast never blocks, with or without a live site', () => {
+  const pr = [{ kind: 'contrast-aaa', page: '/', detail: 'color-contrast-enhanced', scheme: 'light', count: 9 }];
+  for (const live of [null, []]) {
+    const result = compareProblems(pr, live);
+    assert.deepEqual(result.newProblems, []);
+    assert.equal(result.review.length, 1);
+    const md = renderSummary({ result, pages: ['/'], liveUrl: null });
+    assert.match(md, /\*\*Result: passed\.\*\*/);
+    assert.match(md, /### Needs human review \(not blocking\)[\s\S]*below AAA[\s\S]*light mode, 9 element/);
+  }
+});
+
+test('renderSummary: best-practice failures block under their own heading', () => {
+  const bp = (page) => ({ kind: 'axe', page, detail: 'region', scheme: 'light', count: 1, bestPractice: true });
+  const pr = [{ kind: 'axe', page: '/', detail: 'image-alt', scheme: 'light', count: 1 }, bp('/'), bp('/old.html')];
+  const result = compareProblems(pr, [bp('/old.html')]);
+  assert.equal(result.newProblems.length, 2);
+  const md = renderSummary({ result, pages: ['/'], liveUrl: 'https://e.test/' });
+  assert.match(md, /2 new problem\(s\)/);
+  assert.match(md, /### New problems\n\n- Accessibility \(axe\) on `\/`: image-alt[^\n]*\n\n### New best-practice failures\n\n- Best practice \(axe\) on `\/`: region/);
+  assert.match(md, /### Best-practice failures already on the live site \(not blocking\)\n\n- [^\n]*old\.html/);
+  assert.doesNotMatch(md, /### Already on the live site/);
+});
+
+test('renderSummary: names more-contrast modes in words', () => {
+  const summary = (schemes) => renderSummary({
+    result: compareProblems(schemes.map((scheme) => ({ kind: 'axe', page: '/', detail: 'color-contrast', scheme, count: 1 })), null),
+    pages: ['/'],
+    liveUrl: null,
+  });
+  assert.match(summary(['dark, more contrast']), /color-contrast, dark mode with more contrast, 1 element/);
+  assert.match(summary(['light', 'dark', 'light, more contrast', 'dark, more contrast']),
+    /color-contrast, light and dark mode, and light and dark mode with more contrast, 1 element/);
+});
+
+test('parseSwitch: off by default, and a typo stops the check', () => {
+  assert.equal(parseSwitch('more-contrast', undefined), false);
+  assert.equal(parseSwitch('more-contrast', ''), false);
+  assert.equal(parseSwitch('more-contrast', 'true'), true);
+  assert.throws(() => parseSwitch('more-contrast', 'yes'), /more-contrast must be true or false/);
+});
+
 test('isIgnored: matches whole path prefixes only', () => {
   assert.equal(isIgnored('/reports/a.html', ['/reports/']), true);
   assert.equal(isIgnored('/reports.html', ['/reports/']), false);
@@ -239,4 +303,33 @@ test('runCheck: tests dark mode, WCAG 2.2 A and AA rules, reflow and ignored pat
   assert.ok(result.review.some((p) => p.kind === 'reflow'));
   assert.ok(!result.newProblems.some((p) => p.kind === 'broken-link'));
   assert.deepEqual(pages, ['/']);
+});
+
+test('runCheck: more contrast, AAA contrast and best practices', { skip: browserAvailable() }, async () => {
+  const page = (moreContrastDark) => `<!doctype html><html lang="en"><title>Home</title>
+    <style>
+      body { background: #fff; color: #000 }
+      .soft { color: #666 }
+      @media (prefers-color-scheme: dark) { body { background: #111; color: #fff } .soft { color: #aaa } }
+      @media (prefers-color-scheme: dark) and (prefers-contrast: more) { ${moreContrastDark} }
+    </style>
+    <main><h1>Home</h1><p>Text</p><p class="soft">Meets AA, not AAA, in light mode</p></main><p>Outside</p></html>`;
+  const live = await startStaticServer(writeSite('contrast-live', { 'index.html': page('') }), '/x/');
+  const opts = {
+    siteDir: writeSite('contrast-pr', { 'index.html': page('p { color: #333 }') }),
+    repository: 'mgifford/x',
+    liveUrl: `${live.origin}/x/`,
+  };
+  try {
+    const before = (await runCheck(opts)).result;
+    assert.deepEqual(before.newProblems, [], 'without the setting, existing callers see no new failure');
+    const { result } = await runCheck({ ...opts, moreContrast: true });
+    assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}`), ['color-contrast:dark, more contrast']);
+    const aaa = result.review.filter((p) => p.kind === 'contrast-aaa');
+    assert.deepEqual(aaa.map((p) => `${p.scheme}:${p.count}`), ['light:1', 'light, more contrast:1']);
+    const tagged = (await runCheck({ ...opts, liveUrl: 'none', axeTags: ['wcag2aa', 'best-practice'] })).result;
+    assert.ok(tagged.newProblems.some((p) => p.detail === 'region' && p.bestPractice));
+  } finally {
+    live.close();
+  }
 });

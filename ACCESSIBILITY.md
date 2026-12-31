@@ -35,10 +35,10 @@ The [Tune My Repos dashboard](https://mgifford.github.io/tune-my-repos/) does no
 
 ## What the check does
 
-It loads pages of the built site in Chrome, in light and dark mode, and compares them with the live site.
+It loads pages of the built site in Chrome, in light and dark mode, and compares them with the live site. A repository can also turn on checks with `prefers-contrast: more`, and make axe-core best-practice rules block. This repository does both.
 
 - **Fails on new problems:** axe-core failures for WCAG 2.2 A and AA rules, JavaScript errors, missing files, and broken internal links.
-- **Lists for a person to review:** results axe-core could not decide, and pages that scroll sideways at 320 CSS pixels.
+- **Lists for a person to review:** results axe-core could not decide, text below AAA contrast, and pages that scroll sideways at 320 CSS pixels.
 - **Does not test:** keyboard use, focus, open menus, form errors, forced colours, or assistive technology. The [guide](docs/SITE-CHECK.md#what-it-cannot-catch) has the full list.
 
 A failed check stops a merge only if the repository makes it a required check. A pass does not show WCAG conformance.

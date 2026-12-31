@@ -95,15 +95,21 @@ All are optional. Set them under `with:`.
 | `base-path` | from the repository name | Path the site is served under, such as `/my-repo/`. It is `/` for an `owner.github.io` repository, or when `site-dir` has a `CNAME` file. |
 | `live-url` | derived the same way | Live site to compare with. `none` turns the comparison off. |
 | `axe-tags` | `wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa` | axe rule tags that count as problems. Add `best-practice` to block on those rules too, keeping the others in the list. |
+| `more-contrast` | `false` | `true` also runs axe in light and dark mode for people who ask their system for more contrast (`prefers-contrast: more`). It doubles the page loads. |
 | `ignore-paths` | empty | Path prefixes to leave out of the automatic page list, link checks and missing-file checks, such as `/reports/`. |
 
 ## What it checks
 
-It checks each page twice, in light mode and then in dark mode.
+It checks each page twice, in light mode and then in dark mode. With
+`more-contrast: true` it checks both modes again with `prefers-contrast: more`.
+Use that when the site has styles for that preference, because they can break
+contrast that is fine without them.
 
 **These fail the check when they are new:**
 
 - axe failures for WCAG 2.0, 2.1 and 2.2 rules at levels A and AA
+- axe best-practice failures, if `axe-tags` includes `best-practice`. They have
+  their own heading, because they are not WCAG failures
 - JavaScript errors, including errors a script writes to the console
 - the site's own files that do not load
 - broken links to pages on the same site
@@ -111,6 +117,10 @@ It checks each page twice, in light mode and then in dark mode.
 **These are listed but never fail the check:**
 
 - results axe could not decide, which need a person to look
+- text that meets AA contrast but not AAA, under
+  [WCAG 1.4.6 Contrast (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced).
+  It blocks only if you add `wcag2aaa` to `axe-tags`, which can turn on other
+  AAA rules too
 - pages that scroll sideways at 320 CSS pixels, a possible barrier under
   [WCAG 1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow)
 - files from other sites that do not load
@@ -140,6 +150,9 @@ problems also appear as error messages on the run.
 | --- | --- |
 | `Accessibility (axe) on /: color-contrast, dark mode, 3 element(s)` | Fix the elements. Look up the rule in the [axe rule list](https://dequeuniversity.com/rules/axe/). The example is only the first element. |
 | `light and dark mode` | The rule fails on the same number of elements in both modes. |
+| `dark mode with more contrast` | The rule fails for people who use dark mode and ask for more contrast. Look for colours set under `prefers-contrast: more`. |
+| `Best practice (axe)` | Not a WCAG failure, but worth fixing. |
+| `Text contrast below AAA` | Raise it to 7:1, or 4.5:1 for large text, where you can. Record the exceptions you keep in `ACCESSIBILITY.md`. |
 | `Accessibility (axe could not decide)` | Check by hand. Text over a gradient or image is a common cause. |
 | `File failed to load` | Fix the path, or add the missing file. |
 | `Broken internal link` | Fix the link. If you left a folder out of the checkout, use `ignore-paths`. |
@@ -171,7 +184,7 @@ node tune-my-repos/.github/actions/site-check/site-check.cjs
 ```
 
 - The settings are the same as above, in capitals with underscores: `MAX_PAGES`,
-  `BASE_PATH`, `AXE_TAGS`, `IGNORE_PATHS`.
+  `BASE_PATH`, `AXE_TAGS`, `MORE_CONTRAST`, `IGNORE_PATHS`.
 - Leave out `LIVE_URL` to compare with the live site.
 - If Chrome is not found, set `CHROME_PATH` to its full path.
 

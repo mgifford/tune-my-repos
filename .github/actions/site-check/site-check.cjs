@@ -1,11 +1,12 @@
 'use strict';
 // Site check: serve a static site the way GitHub Pages does, open its pages in
 // Chrome, and report JavaScript errors, files that fail to load, broken
-// internal links and axe failures for WCAG A and AA rules in light and dark mode.
+// internal links and axe failures for WCAG A and AA rules in light and dark mode,
+// and, when asked, in both modes again for people who prefer more contrast.
 // Problems the live site already has are listed but do not fail the check, so
 // existing issues do not block every update. Results that a tool cannot settle
-// (incomplete axe checks, sideways scrolling at 320 CSS pixels) are listed for a
-// person to review and never fail the check. See action.yml for inputs.
+// (incomplete axe checks, sideways scrolling at 320 CSS pixels) and text below AAA
+// contrast are listed for a person to review and never fail the check. See action.yml for inputs.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,10 +14,17 @@ const http = require('node:http');
 
 const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe'];
 // Signals, not verdicts: axe could not decide, or an SC 1.4.10 exception may apply.
-const REVIEW = ['axe-incomplete', 'reflow'];
+// AAA contrast is a goal beyond the A and AA rules, so it is listed here too.
+const REVIEW = ['axe-incomplete', 'contrast-aaa', 'reflow'];
+const AAA_CONTRAST_RULE = 'color-contrast-enhanced';
 // Naming the WCAG 2.2 tag also turns on target-size, which axe leaves off by default.
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const SCHEMES = ['light', 'dark'];
+const MODES = [
+  { name: 'light', colorScheme: 'light', contrast: 'no-preference' },
+  { name: 'dark', colorScheme: 'dark', contrast: 'no-preference' },
+];
+// The same two modes with prefers-contrast: more.
+const MORE_CONTRAST_MODES = MODES.map((m) => ({ ...m, name: `${m.name}, more contrast`, contrast: 'more' }));
 const LABELS = {
   'js-error': 'JavaScript error',
   'console-error': 'Console error',
@@ -24,6 +32,7 @@ const LABELS = {
   'broken-link': 'Broken internal link',
   axe: 'Accessibility (axe)',
   'axe-incomplete': 'Accessibility (axe could not decide)',
+  'contrast-aaa': 'Text contrast below AAA (WCAG 1.4.6)',
   reflow: 'Possible reflow barrier (WCAG 1.4.10)',
   'third-party': 'Third-party request failed',
 };
@@ -126,22 +135,32 @@ function compareProblems(prProblems, liveProblems) {
   return result;
 }
 
-function describe(p) {
-  const detail = String(p.detail).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 300);
-  const mode = p.scheme ? `, ${p.scheme} mode` : '';
-  const isAxe = p.kind === 'axe' || p.kind === 'axe-incomplete';
-  const count = isAxe ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
-  const example = p.example ? `, for example \`${String(p.example).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 150)}\`` : '';
-  return `${LABELS[p.kind]} on \`${p.page}\`: ${detail}${mode}${count}${example}${p.onLive ? ' (also on the live site)' : ''}`;
+// 'light and dark mode', 'dark mode with more contrast', or both parts joined.
+function describeModes(names) {
+  const group = (modes, suffix) => {
+    const found = modes.filter((m) => names.includes(m.name)).map((m) => m.colorScheme);
+    return found.length ? [`${found.join(' and ')} mode${suffix}`] : [];
+  };
+  return [...group(MODES, ''), ...group(MORE_CONTRAST_MODES, ' with more contrast')].join(', and ');
 }
 
-// Report a rule once when it has the same result in light and dark mode.
+function describe(p) {
+  const detail = String(p.detail).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 300);
+  const mode = p.scheme ? `, ${describeModes(p.schemes || [p.scheme])}` : '';
+  const isAxe = ['axe', 'axe-incomplete', 'contrast-aaa'].includes(p.kind);
+  const label = p.kind === 'axe' && p.bestPractice ? 'Best practice (axe)' : LABELS[p.kind];
+  const count = isAxe ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
+  const example = p.example ? `, for example \`${String(p.example).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 150)}\`` : '';
+  return `${label} on \`${p.page}\`: ${detail}${mode}${count}${example}${p.onLive ? ' (also on the live site)' : ''}`;
+}
+
+// Report a rule once when it has the same result in several modes.
 function mergeSchemes(list) {
   const merged = new Map();
   for (const p of list) {
     const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive].join('|');
-    if (merged.has(k)) merged.get(k).scheme = SCHEMES.join(' and ');
-    else merged.set(k, { ...p });
+    if (merged.has(k)) merged.get(k).schemes.push(p.scheme);
+    else merged.set(k, { ...p, schemes: [p.scheme] });
   }
   return [...merged.values()];
 }
@@ -157,8 +176,12 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
   const section = (title, list) => {
     if (list.length) lines.push('', `### ${title}`, '', ...mergeSchemes(list).map((p) => `- ${describe(p)}`));
   };
-  section('New problems', result.newProblems);
-  section('Already on the live site (not blocking)', result.existingProblems);
+  const bestPractice = (p) => Boolean(p.bestPractice);
+  const other = (p) => !p.bestPractice;
+  section('New problems', result.newProblems.filter(other));
+  section('New best-practice failures', result.newProblems.filter(bestPractice));
+  section('Already on the live site (not blocking)', result.existingProblems.filter(other));
+  section('Best-practice failures already on the live site (not blocking)', result.existingProblems.filter(bestPractice));
   section('Needs human review (not blocking)', result.review);
   section('Third-party requests that failed (not blocking)', result.nonBlocking);
   lines.push('', 'Automated checks find only some barriers. A pass does not show WCAG conformance.');
@@ -167,14 +190,20 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
 
 async function runAxe(page, axeSource, axeTags) {
   await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async (tags) => {
+  return page.evaluate(async ({ tags, aaaRule }) => {
     const { violations, incomplete } = await window.axe.run(document, {
       runOnly: { type: 'tag', values: tags },
+      rules: { [aaaRule]: { enabled: true } },
       resultTypes: ['violations', 'incomplete'],
     });
-    const brief = (list) => list.map((v) => ({ id: v.id, count: v.nodes.length, example: v.nodes[0].target.flat().join(' ') }));
+    const brief = (list) => list.map((v) => ({
+      id: v.id,
+      count: v.nodes.length,
+      example: v.nodes[0].target.flat().join(' '),
+      tags: v.tags,
+    }));
     return { violations: brief(violations), incomplete: brief(incomplete) };
-  }, axeTags);
+  }, { tags: axeTags, aaaRule: AAA_CONTRAST_RULE });
 }
 
 // How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
@@ -193,7 +222,21 @@ async function sidewaysScroll(page) {
   return distance;
 }
 
-async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths }) {
+// Turn one axe run into problems. AAA contrast only blocks when axe-tags asks for its tag.
+function axeProblems({ violations, incomplete }, axeTags) {
+  const aaaOnly = (v) => v.id === AAA_CONTRAST_RULE && !v.tags.some((t) => axeTags.includes(t));
+  const undecided = new Set(incomplete.map((v) => v.id));
+  const item = (kind, v) => ({
+    kind, detail: v.id, count: v.count, example: v.example, ...(v.tags.includes('best-practice') ? { bestPractice: true } : {}),
+  });
+  return [
+    ...violations.map((v) => item(aaaOnly(v) ? 'contrast-aaa' : 'axe', v)),
+    // Text that axe cannot measure is undecided for AA and AAA alike, so list it once.
+    ...incomplete.filter((v) => !(aaaOnly(v) && undecided.has('color-contrast'))).map((v) => item('axe-incomplete', v)),
+  ];
+}
+
+async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes }) {
   const problems = [];
   const seen = new Set();
   const add = (kind, page, detail, extra) => {
@@ -222,7 +265,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       if (why !== 'net::ERR_ABORTED') failed(r.url(), why);
     });
     try {
-      await page.emulateMedia({ colorScheme: SCHEMES[0] });
+      await page.emulateMedia({ colorScheme: modes[0].colorScheme, contrast: modes[0].contrast });
       await page.goto(siteUrl + pagePath.slice(1), { waitUntil: 'load', timeout: 30000 });
       await page.waitForTimeout(500);
       // Fetch links from inside the page, so they resolve the same way the page did.
@@ -238,16 +281,15 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
         links.map(([href]) => href));
       linkPhase = false;
       statuses.forEach((s, i) => { if (s === 'no response' || s >= 400) add('broken-link', pagePath, `${links[i][1]} (${s})`); });
-      for (const scheme of SCHEMES) {
-        if (scheme !== SCHEMES[0]) {
+      for (const mode of modes) {
+        if (mode !== modes[0]) {
           // Load again, as scripts may read the preference only once, and let colour transitions finish.
-          await page.emulateMedia({ colorScheme: scheme });
+          await page.emulateMedia({ colorScheme: mode.colorScheme, contrast: mode.contrast });
           await page.reload({ waitUntil: 'load', timeout: 30000 });
           await page.waitForTimeout(500);
         }
-        const { violations, incomplete } = await runAxe(page, axeSource, axeTags);
-        for (const v of violations) add('axe', pagePath, v.id, { scheme, count: v.count, example: v.example });
-        for (const v of incomplete) add('axe-incomplete', pagePath, v.id, { scheme, count: v.count, example: v.example });
+        const found = axeProblems(await runAxe(page, axeSource, axeTags), axeTags);
+        for (const { kind, detail, ...extra } of found) add(kind, pagePath, detail, { scheme: mode.name, ...extra });
       }
       const distance = await sidewaysScroll(page);
       if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
@@ -269,7 +311,12 @@ async function runCheck(opts) {
     liveUrl: opts.liveUrl,
   });
   const axeSource = fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')), 'axe.min.js'), 'utf8');
-  const settings = { axeSource, axeTags: opts.axeTags || WCAG_AA_TAGS, ignorePaths: opts.ignorePaths || [] };
+  const settings = {
+    axeSource,
+    axeTags: opts.axeTags || WCAG_AA_TAGS,
+    ignorePaths: opts.ignorePaths || [],
+    modes: opts.moreContrast ? [...MODES, ...MORE_CONTRAST_MODES] : MODES,
+  };
   const { chromium } = require('playwright-core');
   const server = await startStaticServer(siteDir, site.basePath);
   // Serve the copy under a name that is not localhost, and treat it as secure like the
@@ -312,6 +359,13 @@ async function runCheck(opts) {
   }
 }
 
+// A typo here would quietly skip the extra modes, so refuse anything but true or false.
+function parseSwitch(name, value) {
+  const v = (value || 'false').trim().toLowerCase();
+  if (v !== 'true' && v !== 'false') throw new Error(`${name} must be true or false, not "${value}"`);
+  return v === 'true';
+}
+
 async function main(env) {
   const sitePath = (p) => (p.startsWith('/') ? p : `/${p}`);
   const list = (v) => (v || '').split(/[\s,]+/).filter(Boolean);
@@ -324,6 +378,7 @@ async function main(env) {
     liveUrl: env.LIVE_URL,
     axeTags: list(env.AXE_TAGS || WCAG_AA_TAGS.join(',')),
     ignorePaths: list(env.IGNORE_PATHS).map(sitePath),
+    moreContrast: parseSwitch('more-contrast', env.MORE_CONTRAST),
     chromePath: env.CHROME_PATH,
   });
   const md = renderSummary(report);
@@ -342,4 +397,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, runCheck };
+module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, parseSwitch, runCheck };
