@@ -272,3 +272,76 @@ available to the next query.
 - Confidence: high
 - Review after: 2027-06-30
 - Status: current
+
+### 2026-12-31 — Check that offline support really installs
+- Scope: GitHub Pages sites with a service worker.
+- Lesson: a page can log that a service worker registered when it never installs.
+  Three causes to look for: precache paths that miss the repository name, so one
+  404 rejects `cache.addAll`; a script kept in `assets/js/`, which can only cover
+  that folder; and testing registration instead of loading a page with the
+  network off. All `mgifford.github.io` projects share one origin, so prefix cache
+  and `localStorage` names, and delete only caches with that prefix.
+- Evidence: [inclusive-emergency-readiness#107](https://github.com/mgifford/inclusive-emergency-readiness/pull/107);
+  saved pages opened on the live site with Chrome offline.
+- Confidence: high for Chrome; not tested in Safari or Firefox
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-31 — What a passing site check leaves untested
+- Scope: `.github/actions/site-check`, repositories that use it.
+- Lesson: the check blocks service workers, does not press buttons, and opens only
+  the listed pages. It passed while offline use, two display switches and the
+  previous and next links on unlisted pages were broken. List one page for each
+  layout, and test switches, saved settings and offline use separately. axe also
+  cannot decide contrast over a gradient, so check that text by hand.
+- Evidence: [inclusive-emergency-readiness#107](https://github.com/mgifford/inclusive-emergency-readiness/pull/107) and
+  [#108](https://github.com/mgifford/inclusive-emergency-readiness/pull/108).
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-31 — Smooth scrolling hides sideways scrolling from a script
+- Scope: scripted WCAG 1.4.10 Reflow checks at 320 CSS pixels.
+- Lesson: with `scroll-behavior: smooth`, reading `scrollX` straight after
+  `scrollTo()` returns 0, so every page seems to pass. Use
+  `scrollTo({ left: 9999, behavior: 'instant' })`. Confirm the script reports a
+  page known to scroll before trusting a clean result.
+- Evidence: a first run reported 0 pages on a site where 15 of 44 scrolled;
+  [inclusive-emergency-readiness#106](https://github.com/mgifford/inclusive-emergency-readiness/pull/106).
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current
+
+### 2026-12-31 — Trace an unfamiliar package before keeping it
+- Scope: npm dependencies, Dependabot.
+- Lesson: a package nobody recognises usually came with another tool. In
+  inclusive-emergency-readiness, `basic-ftp` came with Pa11y, through Puppeteer's
+  proxy support. It was not part of the low-bandwidth design. Removing Pa11y
+  removed it, and Dependabot closed its own pull request. `npm ls <package>` or
+  `npm explain <package>` shows the chain.
+- Evidence: `package-lock.json` at `48abcc9` in that repository;
+  [#104](https://github.com/mgifford/inclusive-emergency-readiness/pull/104).
+- Confidence: high
+- Review after: 2027-12-31
+- Status: current
+
+### 2026-12-31 — Promise only what volunteers can keep
+- Scope: accessibility statements and starter files.
+- Lesson: do not generate a response time. Ask the maintainer, and word it as
+  something the project tries to do. A statement promised a reply within 24 hours
+  for a project run mostly by one volunteer.
+- Evidence: maintainer decision, 2026-12-31, for inclusive-emergency-readiness.
+- Confidence: high
+- Review after: 2027-12-31
+- Status: current
+
+### 2026-12-31 — Dead links: keep the record, or point to something current
+- Scope: link fixes in all repositories.
+- Lesson: for a dead link in a past talk or post, link to an archive.org copy and
+  keep the original wording, because it is part of the record. First check that
+  the capture is the page and not a redirect. If the old page covers an outdated
+  version of a standard or tool, link to a current source instead.
+- Evidence: maintainer decisions, December 2026.
+- Confidence: high
+- Review after: 2027-12-31
+- Status: current
