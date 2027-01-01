@@ -13,6 +13,7 @@ const {
   compareProblems,
   renderSummary,
   axeProblems,
+  summariseContrast,
   parseSwitch,
   runCheck,
   startStaticServer,
@@ -191,16 +192,17 @@ test('axeProblems: AAA contrast is for review unless its tag is asked for, and u
   assert.deepEqual(kinds({ violations: [], incomplete: [aaa] }, ['wcag2a']), ['axe-incomplete:color-contrast-enhanced']);
 });
 
-test('compareProblems: AAA contrast never blocks, with or without a live site', () => {
-  const pr = [{ kind: 'contrast-aaa', page: '/', detail: 'color-contrast-enhanced', scheme: 'light', count: 9 }];
-  for (const live of [null, []]) {
-    const result = compareProblems(pr, live);
-    assert.deepEqual(result.newProblems, []);
-    assert.equal(result.review.length, 1);
-    const md = renderSummary({ result, pages: ['/'], liveUrl: null });
-    assert.match(md, /\*\*Result: passed\.\*\*/);
-    assert.match(md, /### Needs human review \(not blocking\)[\s\S]*below AAA[\s\S]*light mode, 9 element/);
-  }
+test('compareProblems: new AAA contrast failures block, existing ones and improvements do not', () => {
+  const aaa = (count) => ({ kind: 'contrast-aaa', page: '/', detail: 'color-contrast-enhanced', scheme: 'light, more contrast', count });
+  const aa = (count) => ({ kind: 'axe', page: '/', detail: 'color-contrast', scheme: 'light, more contrast', count });
+  const found = (pr, live) => compareProblems(pr, live).newProblems.map((p) => p.kind);
+  assert.deepEqual(found([aaa(2)], null), ['contrast-aaa']);
+  assert.deepEqual(found([aaa(2)], [aaa(1)]), ['contrast-aaa']);
+  assert.deepEqual(found([aaa(2)], [aaa(2)]), []);
+  assert.deepEqual(found([aaa(3)], [aaa(1), aa(2)]), [], 'two texts rose from below AA to AA');
+  assert.deepEqual(found([aaa(4)], [aaa(1), aa(2)]), ['contrast-aaa']);
+  const md = renderSummary({ result: compareProblems([aaa(2)], [aaa(1)]), pages: ['/'], liveUrl: 'https://e.test/' });
+  assert.match(md, /### New problems\n\n- Text contrast below AAA[^\n]*light mode with more contrast, 2 element\(s\), live site: 1/);
 });
 
 test('renderSummary: best-practice failures block under their own heading', () => {
@@ -224,6 +226,20 @@ test('renderSummary: names more-contrast modes in words', () => {
   assert.match(summary(['dark, more contrast']), /color-contrast, dark mode with more contrast, 1 element/);
   assert.match(summary(['light', 'dark', 'light, more contrast', 'dark, more contrast']),
     /color-contrast, light and dark mode, and light and dark mode with more contrast, 1 element/);
+  assert.match(summary(['light, less contrast']), /color-contrast, light mode with less contrast, 1 element/);
+});
+
+test('summariseContrast: counts text below AAA with more contrast and below AA otherwise, allowing for large text', () => {
+  const texts = [{ ratio: 21, aa: 4.5 }, { ratio: 5, aa: 4.5 }, { ratio: 5, aa: 3 }, { ratio: 4, aa: 3 }, { ratio: 2, aa: 3 }];
+  const rows = summariseContrast([
+    { mode: { name: 'dark', contrast: 'no-preference' }, texts, unmeasured: 1 },
+    { mode: { name: 'dark, more contrast', contrast: 'more' }, texts, unmeasured: 0 },
+    { mode: { name: 'dark', contrast: 'no-preference' }, texts: [{ ratio: 1.5, aa: 4.5 }], unmeasured: 2 },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.name, r.target, r.measured, r.below, r.low, r.high, r.unmeasured]), [
+    ['dark', 'AA', 6, 2, 1.5, 21, 3],
+    ['dark, more contrast', 'AAA', 5, 3, 2, 21, 0],
+  ]);
 });
 
 test('parseSwitch: off by default, and a typo stops the check', () => {
@@ -325,11 +341,37 @@ test('runCheck: more contrast, AAA contrast and best practices', { skip: browser
     assert.deepEqual(before.newProblems, [], 'without the setting, existing callers see no new failure');
     const { result } = await runCheck({ ...opts, moreContrast: true });
     assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}`), ['color-contrast:dark, more contrast']);
-    const aaa = result.review.filter((p) => p.kind === 'contrast-aaa');
-    assert.deepEqual(aaa.map((p) => `${p.scheme}:${p.count}`), ['light:1', 'light, more contrast:1']);
+    const aaa = result.existingProblems.filter((p) => p.kind === 'contrast-aaa');
+    assert.deepEqual(aaa.map((p) => `${p.scheme}:${p.count}`), ['light, more contrast:1'], 'AAA applies only with more contrast');
+    assert.ok(!before.existingProblems.some((p) => p.kind === 'contrast-aaa'));
     const tagged = (await runCheck({ ...opts, liveUrl: 'none', axeTags: ['wcag2aa', 'best-practice'] })).result;
     assert.ok(tagged.newProblems.some((p) => p.detail === 'region' && p.bestPractice));
   } finally {
     live.close();
   }
+});
+
+test('runCheck: less contrast is held to AA, in light and dark mode', { skip: browserAvailable() }, async () => {
+  const dir = writeSite('less', {
+    'index.html': `<!doctype html><html lang="en"><title>Home</title>
+      <style>
+        body { background: #fff; color: #000 }
+        @media (prefers-color-scheme: dark) { body { background: #111; color: #fff } }
+        @media (prefers-contrast: less) { .soft { color: #666 } .faint { color: #aaa } }
+        @media (prefers-contrast: less) and (prefers-color-scheme: dark) { .soft { color: #aaa } .faint { color: #444 } }
+      </style>
+      <main><h1>Home</h1><p class="soft">Soft but readable</p><p class="faint">Too faint</p>
+      <p>Plain</p><p style="background: linear-gradient(#fff, #eee); color: #000">Over a gradient</p></main></html>`,
+  });
+  const opts = { siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', moreContrast: true };
+  assert.deepEqual((await runCheck(opts)).result.newProblems, []);
+  const report = await runCheck({ ...opts, lessContrast: true });
+  const { result } = report;
+  const md = renderSummary(report);
+  assert.match(md, /light mode with less contrast, 1 element\(s\), lowest 2\.32:1 \(#aaaaaa on #ffffff\)/);
+  assert.match(md, /\| light mode with more contrast \| AAA \| 4 \| 21:1 to 21:1 \| 0 \| 1 \|/);
+  assert.match(md, /\| light mode with less contrast \| AA \| 4 \| 2\.32:1 to 21:1 \| 1 \| 1 \|/);
+  assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}:${p.count}:${p.example}`),
+    ['color-contrast:light, less contrast:1:.faint', 'color-contrast:dark, less contrast:1:.faint']);
+  assert.ok(!result.newProblems.some((p) => p.kind === 'contrast-aaa'));
 });

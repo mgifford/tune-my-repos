@@ -15,6 +15,9 @@ It finds only some barriers. **A pass does not show WCAG conformance.** See
 You need a folder of static files that contains the site's `index.html`. The
 check does not build the site for you.
 
+In the examples, replace `COMMIT_SHA` with the full ID of the newest commit in
+[the action's history](https://github.com/mgifford/tune-my-repos/commits/main/.github/actions/site-check).
+
 ### Site with no build step
 
 Save this as `.github/workflows/site-check.yml`:
@@ -42,11 +45,12 @@ jobs:
           persist-credentials: false
 
       - name: Check the site
-        uses: mgifford/tune-my-repos/.github/actions/site-check@493c074b1216f657f92da3d1567ecab147f392b2
+        uses: mgifford/tune-my-repos/.github/actions/site-check@COMMIT_SHA
         with:
           pages: |
             /
             /about.html
+          more-contrast: true
 ```
 
 ### Site with a build step
@@ -59,16 +63,21 @@ Pages builds, replace the last step above with:
         uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
 
       - name: Check the built site
-        uses: mgifford/tune-my-repos/.github/actions/site-check@493c074b1216f657f92da3d1567ecab147f392b2
+        uses: mgifford/tune-my-repos/.github/actions/site-check@COMMIT_SHA
         with:
           site-dir: ./_site
           pages: |
             /
             /about/
+          more-contrast: true
 ```
 
 If the repository already has its own build, use that so the check sees what you
 publish.
+
+Both examples turn on `more-contrast`. If the site has styles for
+`prefers-contrast: less`, add `less-contrast: true` too. Each setting adds two
+page loads for each page, so leave out any the site has no styles for.
 
 ### Before you rely on it
 
@@ -95,21 +104,43 @@ All are optional. Set them under `with:`.
 | `base-path` | from the repository name | Path the site is served under, such as `/my-repo/`. It is `/` for an `owner.github.io` repository, or when `site-dir` has a `CNAME` file. |
 | `live-url` | derived the same way | Live site to compare with. `none` turns the comparison off. |
 | `axe-tags` | `wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa` | axe rule tags that count as problems. Add `best-practice` to block on those rules too, keeping the others in the list. |
-| `more-contrast` | `false` | `true` also runs axe in light and dark mode for people who ask their system for more contrast (`prefers-contrast: more`). It doubles the page loads. |
+| `more-contrast` | `false` | `true` also runs axe in light and dark mode for people who ask their system for more contrast (`prefers-contrast: more`), and fails on new text below AAA contrast there. |
+| `less-contrast` | `false` | `true` also runs axe in light and dark mode for people who ask for less contrast (`prefers-contrast: less`). AA contrast still applies. |
 | `ignore-paths` | empty | Path prefixes to leave out of the automatic page list, link checks and missing-file checks, such as `/reports/`. |
 
 ## What it checks
 
 It checks each page twice, in light mode and then in dark mode. With
-`more-contrast: true` it checks both modes again with `prefers-contrast: more`.
-Use that when the site has styles for that preference, because they can break
-contrast that is fine without them.
+`more-contrast: true` it checks both modes again with `prefers-contrast: more`,
+and with `less-contrast: true` again with `prefers-contrast: less`. Use them when
+the site has styles for those preferences, because such styles can break contrast
+that is fine without them.
+
+| Contrast preference | AA contrast (1.4.3) | AAA contrast (1.4.6) |
+| --- | --- | --- |
+| None | New failures block | Not checked |
+| More | New failures block | New failures block |
+| Less | New failures block | Not checked |
+
+The summary also has a **Measured text contrast** table. For each mode it gives the
+target, the lowest and highest ratio axe measured, how many text elements miss the
+target, and how many axe could not measure. Use it to see whether AAA is reached
+with more contrast, and whether contrast really drops with less. axe cannot
+measure text over gradients or images, so check that text by hand.
+
+Softer colours for `prefers-contrast: less` therefore have room down to 4.5:1, or
+3:1 for large text, and no further.
 
 **These fail the check when they are new:**
 
 - axe failures for WCAG 2.0, 2.1 and 2.2 rules at levels A and AA
 - axe best-practice failures, if `axe-tags` includes `best-practice`. They have
   their own heading, because they are not WCAG failures
+- with `more-contrast: true`, text in those modes that meets AA contrast but not
+  AAA, under
+  [WCAG 1.4.6 Contrast (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced).
+  Do not add `wcag2aaa` to `axe-tags` for this. It makes AAA contrast block in
+  every mode and can turn on other AAA rules
 - JavaScript errors, including errors a script writes to the console
 - the site's own files that do not load
 - broken links to pages on the same site
@@ -117,10 +148,6 @@ contrast that is fine without them.
 **These are listed but never fail the check:**
 
 - results axe could not decide, which need a person to look
-- text that meets AA contrast but not AAA, under
-  [WCAG 1.4.6 Contrast (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced).
-  It blocks only if you add `wcag2aaa` to `axe-tags`, which can turn on other
-  AAA rules too
 - pages that scroll sideways at 320 CSS pixels, a possible barrier under
   [WCAG 1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow)
 - files from other sites that do not load
@@ -148,11 +175,12 @@ problems also appear as error messages on the run.
 
 | Message | What to do |
 | --- | --- |
-| `Accessibility (axe) on /: color-contrast, dark mode, 3 element(s)` | Fix the elements. Look up the rule in the [axe rule list](https://dequeuniversity.com/rules/axe/). The example is only the first element. |
+| `Accessibility (axe) on /: color-contrast, dark mode, 3 element(s)` | Fix the elements. Look up the rule in the [axe rule list](https://dequeuniversity.com/rules/axe/). The example is one element only: for contrast, the lowest ratio found. |
 | `light and dark mode` | The rule fails on the same number of elements in both modes. |
 | `dark mode with more contrast` | The rule fails for people who use dark mode and ask for more contrast. Look for colours set under `prefers-contrast: more`. |
+| `light mode with less contrast` | Colours set under `prefers-contrast: less` are too soft. Keep them at AA. |
 | `Best practice (axe)` | Not a WCAG failure, but worth fixing. |
-| `Text contrast below AAA` | Raise it to 7:1, or 4.5:1 for large text, where you can. Record the exceptions you keep in `ACCESSIBILITY.md`. |
+| `Text contrast below AAA` | Raise it to 7:1, or 4.5:1 for large text, under `prefers-contrast: more`. Record the exceptions you keep in `ACCESSIBILITY.md`. |
 | `Accessibility (axe could not decide)` | Check by hand. Text over a gradient or image is a common cause. |
 | `File failed to load` | Fix the path, or add the missing file. |
 | `Broken internal link` | Fix the link. If you left a folder out of the checkout, use `ignore-paths`. |
@@ -184,7 +212,8 @@ node tune-my-repos/.github/actions/site-check/site-check.cjs
 ```
 
 - The settings are the same as above, in capitals with underscores: `MAX_PAGES`,
-  `BASE_PATH`, `AXE_TAGS`, `MORE_CONTRAST`, `IGNORE_PATHS`.
+  `BASE_PATH`, `AXE_TAGS`, `MORE_CONTRAST`,
+  `LESS_CONTRAST`, `IGNORE_PATHS`.
 - Leave out `LIVE_URL` to compare with the live site.
 - If Chrome is not found, set `CHROME_PATH` to its full path.
 
