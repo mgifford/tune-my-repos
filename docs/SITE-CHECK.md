@@ -128,6 +128,12 @@ target, and how many axe could not measure. Use it to see whether AAA is reached
 with more contrast, and whether contrast really drops with less. axe cannot
 measure text over gradients or images, so check that text by hand.
 
+Each mode starts as a first visit, with cookies and saved settings cleared, so a
+site that saves its theme is still checked in every mode. If no text changes colour
+in a mode, the summary says so. That is fine when the site has no styles for that
+preference. If it does have them, the site is not following the system setting, and
+the mode was not really tested.
+
 Softer colours for `prefers-contrast: less` therefore have room down to 4.5:1, or
 3:1 for large text, and no further.
 
@@ -231,8 +237,7 @@ node tune-my-repos/.github/actions/site-check/site-check.cjs
 - **Pages you did not list.** It also checks at most 100 links in a run.
 - **Links to other sites.** Use a link checker for those.
 - **A site's own dark mode button.** It uses the system colour preference only.
-  If a page saves a theme on the first visit, the dark mode pass may still show
-  the light theme.
+  A dark theme that people can reach only through a button is not checked.
 
 These need testing by people, including disabled people.
 

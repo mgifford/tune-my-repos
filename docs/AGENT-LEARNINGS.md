@@ -345,3 +345,17 @@ available to the next query.
 - Confidence: high
 - Review after: 2027-12-31
 - Status: current
+
+### 2027-01-01 — Clear saved settings between browser preference tests
+- Scope: scripted checks of colour mode and contrast preferences.
+- Lesson: a site that saves the system theme on the first visit keeps it after a
+  reload, so changing the emulated preference and reloading measures the first
+  theme again. Clear cookies, local storage and session storage before each mode.
+  If two modes measure exactly the same colours, treat that as a warning.
+- Evidence: the "theme saved on the first visit" test in
+  `test/site-check.test.js`; on a copy of the live top-task-finder home page, the
+  old check gave 8.38:1 to 17.92:1 in both modes, and dark mode is really 7.38:1 to
+  14.18:1.
+- Confidence: high
+- Review after: 2027-12-31
+- Status: current

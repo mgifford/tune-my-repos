@@ -14,6 +14,7 @@ const {
   renderSummary,
   axeProblems,
   summariseContrast,
+  unchangedModes,
   parseSwitch,
   runCheck,
   startStaticServer,
@@ -242,6 +243,18 @@ test('summariseContrast: counts text below AAA with more contrast and below AA o
   ]);
 });
 
+test('unchangedModes: names modes whose text colours match the mode they should differ from', () => {
+  const at = (name, ...colors) => ({ mode: { name, contrast: 'no-preference' }, unmeasured: 0, texts: colors.map((c) => ({ ratio: 9, aa: 4.5, colors: c })) });
+  const measurements = [at('light', 'a', 'b'), at('dark', 'b', 'a'), at('light, more contrast', 'a', 'c'), at('dark, more contrast', 'a', 'b')];
+  assert.deepEqual(unchangedModes(measurements), ['dark', 'dark, more contrast']);
+  assert.deepEqual(unchangedModes([at('light', 'a'), at('dark', 'c')]), []);
+  assert.deepEqual(unchangedModes([at('light'), at('dark')]), [], 'no measured text says nothing about the mode');
+  const md = renderSummary({ result: compareProblems([], []), pages: ['/'], liveUrl: 'https://e.test/', measurements });
+  assert.match(md, /No text changed colour in dark mode\*\*, compared with light mode\./);
+  assert.match(md, /No text changed colour in dark mode with more contrast\*\*, compared with dark mode without/);
+  assert.match(md, /\*\*Result: passed\.\*\*/);
+});
+
 test('parseSwitch: off by default, and a typo stops the check', () => {
   assert.equal(parseSwitch('more-contrast', undefined), false);
   assert.equal(parseSwitch('more-contrast', ''), false);
@@ -374,4 +387,33 @@ test('runCheck: less contrast is held to AA, in light and dark mode', { skip: br
   assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}:${p.count}:${p.example}`),
     ['color-contrast:light, less contrast:1:.faint', 'color-contrast:dark, less contrast:1:.faint']);
   assert.ok(!result.newProblems.some((p) => p.kind === 'contrast-aaa'));
+});
+
+test('runCheck: a theme saved on the first visit does not hide another mode', { skip: browserAvailable() }, async () => {
+  // Each page saves the system colour mode once and keeps using it, as some theme switches do.
+  const page = (store) => `<!doctype html><html lang="en"><title>Page</title>
+    <style>
+      body { background: #fff; color: #000 }
+      .dark { background: #111; color: #fff }
+      .dark p { color: #333 }
+      @media (prefers-contrast: less) { .dark p { color: #222 } }
+    </style>
+    <body><main><h1>Page</h1><p>Unreadable only in dark mode</p><a href="/x/two.html">Two</a></main>
+    <script>
+      const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      ${store}
+      document.body.className = saved;
+      addEventListener('pagehide', () => localStorage.setItem('theme', saved));
+    </script></body></html>`;
+  const inStorage = (name) => `const saved = ${name}.getItem('theme') || system; ${name}.setItem('theme', saved);`;
+  const dir = writeSite('saved-theme', {
+    'index.html': page(inStorage('localStorage')),
+    'two.html': page(inStorage('localStorage')),
+    'session.html': page(inStorage('sessionStorage')),
+    'cookie.html': page("const saved = (document.cookie.match(/theme=(\\w+)/) || [])[1] || system; document.cookie = 'theme=' + saved;"),
+  });
+  const pages = ['/', '/two.html', '/session.html', '/cookie.html'];
+  const { result } = await runCheck({ siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', lessContrast: true, pages });
+  const found = result.newProblems.filter((p) => p.detail === 'color-contrast').map((p) => `${p.page} ${p.scheme}`);
+  assert.deepEqual(found, pages.flatMap((p) => [`${p} dark`, `${p} dark, less contrast`]));
 });
