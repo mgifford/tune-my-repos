@@ -197,15 +197,32 @@ function summariseContrast(measurements) {
   return [...rows.values()];
 }
 
+// Modes where no measured text changed colour. Either the site has no styles for that
+// preference or it ignores it, and the check cannot tell which.
+function unchangedModes(measurements) {
+  const colors = (mode) => JSON.stringify(measurements.filter((m) => m.mode.name === mode.name)
+    .map((m) => [m.unmeasured, m.texts.map((t) => t.colors).sort()]));
+  const compare = (modes, bases) => modes.filter((mode, i) => measurements.some((m) => m.mode.name === mode.name && m.texts.length)
+    && colors(mode) === colors(bases[i])).map((mode) => mode.name);
+  return [...compare([MODES[1]], [MODES[0]]), ...compare(MORE_CONTRAST_MODES, MODES), ...compare(LESS_CONTRAST_MODES, MODES)];
+}
+
 function renderContrast(measurements) {
   const rows = summariseContrast(measurements).filter((r) => r.measured || r.unmeasured);
   if (!rows.length) return [];
+  const unchanged = unchangedModes(measurements).map((name) => {
+    const [mode, contrast] = name.split(', ');
+    const other = contrast ? `${mode} mode without that preference` : 'light mode';
+    return `- **No text changed colour in ${describeModes([name])}**, compared with ${other}. `
+      + 'Either the site has no text colours for it, or the site does not follow the system setting and this mode was not really tested.';
+  });
   return [
     '', '### Measured text contrast', '',
     '| Mode | Target | Text elements measured | Lowest to highest | Below target | Could not measure |',
     '| --- | --- | --- | --- | --- | --- |',
     ...rows.map((r) => `| ${describeModes([r.name])} | ${r.target} | ${r.measured} | ${r.measured ? `${r.low}:1 to ${r.high}:1` : 'none'} | ${r.below} | ${r.unmeasured} |`),
     '', 'Totals for all pages checked. axe cannot measure text over gradients or images, so check that text by hand.',
+    ...(unchanged.length ? ['', ...unchanged] : []),
   ];
 }
 
@@ -261,7 +278,7 @@ async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContr
     const nodes = (list) => list.filter((r) => r.id === 'color-contrast').flatMap((r) => r.nodes);
     const contrast = measure ? {
       texts: nodes([...violations, ...passes]).map(contrastOf).filter(Boolean)
-        .map((d) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio) })),
+        .map((d) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio), colors: `${d.fgColor} on ${d.bgColor}` })),
       unmeasured: nodes(incomplete).length,
     } : null;
     return { violations: withLowest(violations), incomplete: brief(incomplete), contrast };
@@ -286,6 +303,21 @@ async function sidewaysScroll(page) {
   });
   await page.setViewportSize(original);
   return distance;
+}
+
+// Open a page as a first visit. Some sites save the light or dark setting they find
+// first and keep using it, which would hide every other mode. The HTTP cache stays.
+async function firstVisit(page, url) {
+  // Session storage belongs to the tab, so clear it while the site is still open.
+  if (page.url() !== 'about:blank') await page.evaluate(() => sessionStorage.clear());
+  // Leave before clearing the rest, as a page can save its theme again on the way out.
+  await page.goto('about:blank');
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'cookies,local_storage,indexeddb' });
+  await chrome.detach();
+  await page.context().clearCookies();
+  await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+  await page.waitForTimeout(500);
 }
 
 // Playwright cannot emulate prefers-contrast: less, so ask Chrome for it directly.
@@ -343,8 +375,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
     });
     try {
       await emulateMode(page, modes[0]);
-      await page.goto(siteUrl + pagePath.slice(1), { waitUntil: 'load', timeout: 30000 });
-      await page.waitForTimeout(500);
+      await firstVisit(page, siteUrl + pagePath.slice(1));
       // Fetch links from inside the page, so they resolve the same way the page did.
       const links = [];
       for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href.replace(/#.*$/, '')))) {
@@ -360,10 +391,9 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       statuses.forEach((s, i) => { if (s === 'no response' || s >= 400) add('broken-link', pagePath, `${links[i][1]} (${s})`); });
       for (const mode of modes) {
         if (mode !== modes[0]) {
-          // Load again, as scripts may read the preference only once, and let colour transitions finish.
+          // Load again, as scripts may read the preference only once.
           await emulateMode(page, mode);
-          await page.reload({ waitUntil: 'load', timeout: 30000 });
-          await page.waitForTimeout(500);
+          await firstVisit(page, siteUrl + pagePath.slice(1));
         }
         const run = await runAxe(page, axeSource, axeTags, { checkAaaContrast: mode.contrast === 'more', measureContrast: Boolean(measurements) });
         if (measurements && run.contrast) measurements.push({ mode, ...run.contrast });
@@ -482,4 +512,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, parseSwitch, runCheck };
+module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, unchangedModes, parseSwitch, runCheck };
