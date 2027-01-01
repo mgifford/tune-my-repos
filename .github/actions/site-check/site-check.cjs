@@ -321,13 +321,15 @@ async function firstVisit(page, url) {
 }
 
 // Playwright cannot emulate prefers-contrast: less, so ask Chrome for it directly.
+// Detach the session it returns to turn that off again.
 async function emulateMode(page, { colorScheme, contrast }) {
   await page.emulateMedia({ colorScheme, contrast: contrast === 'less' ? 'no-preference' : contrast });
-  if (contrast !== 'less') return;
+  if (contrast !== 'less') return null;
   const chrome = await page.context().newCDPSession(page);
   await chrome.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: colorScheme }, { name: 'prefers-contrast', value: 'less' }],
   });
+  return chrome;
 }
 
 // Turn one axe run into problems. AAA contrast is its own kind unless axe-tags asks for its tag.
@@ -512,4 +514,6 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, unchangedModes, parseSwitch, runCheck };
+const ALL_MODES = [...MODES, ...MORE_CONTRAST_MODES, ...LESS_CONTRAST_MODES];
+
+module.exports = { ALL_MODES, emulateMode, deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, unchangedModes, parseSwitch, runCheck };

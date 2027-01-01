@@ -14,7 +14,7 @@
     --critical: #cf222e;
     --important: #7a4f00;
     --recommended: #0969da;
-    --optional: #6e7781;
+    --optional: #57606a;
     --spacing: 16px;
     --radius: 6px;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
@@ -24,6 +24,22 @@
     --info-border: #54aeff;
     --info-text: #0a3069;
     --info-heading: #0550ae;
+    --link-hover: #0550ae;
+    --button-bg: var(--primary-color);
+    --button-hover: var(--primary-hover);
+    --button-text: #ffffff;
+    --tint-critical: #ffebe9;
+    --tint-important: #fff8c5;
+    --tint-recommended: #ddf4ff;
+    --tint-success: #e7f5e9;
+    --cache-hit-bg: #dafbe1;
+    --error-bg: #fff1f0;
+    --error-border: #ffa39e;
+    --status-good: var(--success);
+    --status-warn: var(--warning);
+    --status-bad: var(--error);
+    --debug-bg: #fff3cd;
+    --debug-text: #856404;
 }
 
 a:link {
@@ -137,6 +153,8 @@ input[type="password"],
     border-radius: var(--radius);
     font-size: 1rem;
     font-family: inherit;
+    background: var(--background);
+    color: var(--text);
 }
 
 input::placeholder {
@@ -162,8 +180,8 @@ small {
 }
 
 button {
-    background: var(--primary-color);
-    color: white;
+    background: var(--button-bg);
+    color: var(--button-text);
     border: none;
     padding: calc(var(--spacing) / 2) calc(var(--spacing) * 1.5);
     border-radius: var(--radius);
@@ -174,7 +192,7 @@ button {
 }
 
 button:hover {
-    background: var(--primary-hover);
+    background: var(--button-hover);
 }
 
 button:focus {
@@ -221,7 +239,7 @@ button:disabled {
 }
 
 #loadingSection p {
-    color: var(--primary-color);
+    color: var(--link);
     font-weight: 600;
     min-height: 1.5em;
     margin: 0;
@@ -238,7 +256,7 @@ button:disabled {
 
 #progressFill {
     height: 100%;
-    background: var(--primary-color);
+    background: var(--link);
     transition: width 0.3s ease;
     width: 0;
 }
@@ -252,7 +270,7 @@ button:disabled {
     width: 48px;
     height: 48px;
     border: 4px solid var(--border);
-    border-top-color: var(--primary-color);
+    border-top-color: var(--link);
     border-radius: 50%;
     animation: spin 1s linear infinite;
     margin: 0 auto calc(var(--spacing));
@@ -264,15 +282,15 @@ button:disabled {
 
 /* Error */
 .error-section {
-    background: #fff1f0;
-    border: 1px solid #ffa39e;
+    background: var(--error-bg);
+    border: 1px solid var(--error-border);
     border-radius: var(--radius);
     padding: calc(var(--spacing) * 1.5);
     margin-bottom: calc(var(--spacing) * 2);
 }
 
 .error-section h3 {
-    color: var(--error);
+    color: var(--status-bad);
     margin-bottom: calc(var(--spacing) / 2);
 }
 
@@ -386,9 +404,9 @@ button:disabled {
     text-transform: uppercase;
 }
 
-.severity-critical { background: #ffebe9; color: var(--critical); }
-.severity-important { background: #fff8c5; color: var(--important); }
-.severity-recommended { background: #ddf4ff; color: var(--recommended); }
+.severity-critical { background: var(--tint-critical); color: var(--critical); }
+.severity-important { background: var(--tint-important); color: var(--important); }
+.severity-recommended { background: var(--tint-recommended); color: var(--recommended); }
 .severity-optional { background: var(--surface); color: var(--optional); }
 
 .finding-card {
@@ -598,7 +616,7 @@ footer {
 }
 
 .repo-header h3 a:hover {
-    color: var(--primary-color);
+    color: var(--link);
     text-decoration: underline;
 }
 
@@ -617,15 +635,15 @@ footer {
     text-transform: uppercase;
 }
 
-.badge-library { background: #ddf4ff; color: var(--recommended); }
-.badge-webapp { background: #e7f5e9; color: var(--success); }
-.badge-cli { background: #fff8c5; color: var(--warning); }
+.badge-library { background: var(--tint-recommended); color: var(--recommended); }
+.badge-webapp { background: var(--tint-success); color: var(--success); }
+.badge-cli { background: var(--tint-important); color: var(--warning); }
 .badge-docs { background: var(--surface); color: var(--text-secondary); }
 .badge-config { background: var(--surface); color: var(--text-secondary); }
 .badge-mixed { background: var(--surface); color: var(--text-secondary); }
 
-.badge-critical { background: #ffebe9; color: var(--critical); }
-.badge-important { background: #fff8c5; color: var(--important); }
+.badge-critical { background: var(--tint-critical); color: var(--critical); }
+.badge-important { background: var(--tint-important); color: var(--important); }
 
 .findings-summary {
     list-style: none;
@@ -648,7 +666,7 @@ footer {
 }
 
 .no-issues {
-    color: var(--success);
+    color: var(--status-good);
     font-weight: 600;
 }
 
@@ -664,7 +682,7 @@ footer {
     padding: calc(var(--spacing) / 1.5);
     cursor: pointer;
     font-weight: 600;
-    color: var(--primary-color);
+    color: var(--link);
     list-style: none;
     user-select: none;
     border-radius: var(--radius);
@@ -698,12 +716,12 @@ details[open] .findings-summary-toggle::before {
 }
 
 footer a {
-    color: var(--primary-color);
+    color: var(--link);
     text-decoration: underline;
 }
 
 footer a:hover {
-    color: var(--primary-hover);
+    color: var(--link-hover);
 }
 
 /* Utilities */
@@ -711,15 +729,15 @@ footer a:hover {
     display: none !important;
 }
 
-.maturity-low { color: var(--error); font-weight: 600; }
-.maturity-medium { color: var(--warning); font-weight: 600; }
-.maturity-high { color: var(--success); font-weight: 600; }
+.maturity-low { color: var(--status-bad); font-weight: 600; }
+.maturity-medium { color: var(--status-warn); font-weight: 600; }
+.maturity-high { color: var(--status-good); font-weight: 600; }
 
 /* Debug Indicator */
 .debug-indicator {
     padding: 6px 12px;
-    background: #fff3cd;
-    color: #856404;
+    background: var(--debug-bg);
+    color: var(--debug-text);
     border: 1px solid #ffc107;
     border-radius: var(--radius);
     font-size: 0.85rem;
@@ -833,8 +851,8 @@ footer a:hover {
 .action-btn {
     display: inline-block;
     padding: calc(var(--spacing) / 2) var(--spacing);
-    background: var(--primary-color);
-    color: white !important;
+    background: var(--button-bg);
+    color: var(--button-text) !important;
     text-decoration: none;
     border-radius: var(--radius);
     font-size: 0.9rem;
@@ -846,7 +864,7 @@ footer a:hover {
 }
 
 .action-btn:hover {
-    background: var(--primary-hover);
+    background: var(--button-hover);
     transform: translateY(-1px);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
@@ -856,8 +874,8 @@ footer a:hover {
     display: inline-block;
     margin-top: calc(var(--spacing) / 2);
     padding: calc(var(--spacing) / 3) calc(var(--spacing) / 1.5);
-    background: var(--primary-color);
-    color: white;
+    background: var(--button-bg);
+    color: var(--button-text);
     text-decoration: none;
     border-radius: var(--radius);
     font-size: 0.9rem;
@@ -867,7 +885,7 @@ footer a:hover {
 }
 
 .action-link:hover {
-    background: var(--primary-hover);
+    background: var(--button-hover);
 }
 
 /* Form checkboxes */
@@ -931,42 +949,17 @@ footer a:hover {
         --info-border: #1f6feb;
         --info-text: #e6edf3;
         --info-heading: #a5d6ff;
-    }
-    
-    .error-section {
-        background: #2d0e0e;
-        border-color: #6e2c2c;
-    }
-
-    /* The light-mode maturity colours are too dark on the dark background. */
-    .maturity-high,
-    .no-issues {
-        color: #3fb950;
-    }
-
-    .maturity-low {
-        color: #ff7b72;
-    }
-
-    .maturity-medium {
-        color: #d29922;
-    }
-
-    /* Use the dark-mode link token instead of the light primary blue. */
-    .findings-summary-toggle {
-        color: var(--link);
-    }
-
-    /* The loading text and spinner use the light primary blue, which is
-       too dark on the dark background (WCAG 1.4.3). */
-    #loadingSection p {
-        color: var(--link);
-    }
-
-    .spinner {
-        border-top-color: var(--link);
+        --link-hover: #79c0ff;
+        --error-bg: #2d0e0e;
+        --error-border: #6e2c2c;
+        /* The light-mode status colours are too dark on the dark background. */
+        --status-good: #3fb950;
+        --status-warn: #d29922;
+        --status-bad: #ff7b72;
+        --optional: #8b949e;
     }
 }
+
 .visually-hidden {
     position: absolute !important;
     clip: rect(1px, 1px, 1px, 1px);
@@ -987,9 +980,9 @@ footer a:hover {
 }
 
 .cache-status.cache-hit {
-    background: #dafbe1;
+    background: var(--cache-hit-bg);
     border-color: var(--success);
-    color: #1a7f37;
+    color: var(--success);
 }
 
 .cache-status strong {
@@ -1007,11 +1000,30 @@ footer a:hover {
     color: var(--text-secondary);
 }
 
+/* Text is AAA (WCAG 1.4.6) when a visitor asks for more contrast, and AA
+   (WCAG 1.4.3) in every other mode. test/contrast-tokens.test.js checks this. */
 @media (prefers-contrast: more) {
     :root {
+        --text: #010409;
         --text-secondary: var(--text);
         --border: currentColor;
+        --control-border: currentColor;
         --info-border: currentColor;
+        --error-border: currentColor;
+        --link: #033d8b;
+        --link-visited: #512a97;
+        --link-hover: #0a3069;
+        --button-bg: #033d8b;
+        --button-hover: #0a3069;
+        --error: #82071e;
+        --critical: #82071e;
+        --warning: #4d2d00;
+        --important: #4d2d00;
+        --success: #044f1e;
+        --recommended: #0a3069;
+        --optional: var(--text);
+        --info-heading: #0a3069;
+        --debug-text: #4d2d00;
     }
 
     .evidence-state,
@@ -1020,9 +1032,110 @@ footer a:hover {
         border-width: 2px;
     }
 
+    /* The track would otherwise be as dark as the fill. */
+    .progress-bar {
+        background: var(--background);
+        border: 1px solid currentColor;
+    }
+
     a:link,
     a:visited {
         text-decoration-thickness: 0.15em;
+    }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+    :root {
+        --text: #ffffff;
+        --link: #a5d6ff;
+        --link-visited: #e2c5ff;
+        --link-hover: #cae8ff;
+        --button-bg: #a5d6ff;
+        --button-hover: #cae8ff;
+        --button-text: #010409;
+        --status-good: #7ee787;
+        --status-warn: #f2cc60;
+        --status-bad: #ffb1a8;
+        --info-text: #ffffff;
+        --info-heading: #cae8ff;
+    }
+}
+
+/* Softer colours for people who ask for less contrast. Still AA. */
+@media (prefers-contrast: less) {
+    :root {
+        --background: #faf6ec;
+        --surface: #f3eee2;
+        --border: #ddd6c6;
+        --control-border: #857f74;
+        --text: #4d4a45;
+        --text-secondary: #625e57;
+        --link: #2b5f94;
+        --link-visited: #6f4f9e;
+        --link-hover: #244f7c;
+        --button-bg: #2f639b;
+        --button-hover: #28557f;
+        --button-text: #faf6ec;
+        --error: #993038;
+        --critical: #993038;
+        --warning: #6b5012;
+        --important: #6b5012;
+        --success: #33643d;
+        --recommended: #2b5f94;
+        --optional: #625e57;
+        --tint-critical: #f6e3dd;
+        --tint-important: #f3e8c4;
+        --tint-recommended: #dfe9ee;
+        --tint-success: #e1ecdd;
+        --cache-hit-bg: #e1ecdd;
+        --error-bg: #f6e3dd;
+        --error-border: #d9a9a2;
+        --info-bg: #dfe9ee;
+        --info-border: #9db8cc;
+        --info-text: #3d5066;
+        --info-heading: #2b5578;
+        --debug-bg: #f3e8c4;
+        --debug-text: #6b5012;
+    }
+}
+
+@media (prefers-contrast: less) and (prefers-color-scheme: dark) {
+    :root {
+        --background: #22252a;
+        --surface: #2a2e34;
+        --border: #41464e;
+        --control-border: #85888d;
+        --text: #b9b7b1;
+        --text-secondary: #a5a39d;
+        --link: #8fb4de;
+        --link-visited: #bda5dc;
+        --link-hover: #a6c4e6;
+        --button-bg: #8fb4de;
+        --button-hover: #a6c4e6;
+        --button-text: #22252a;
+        --error: #e0a29b;
+        --critical: #e0a29b;
+        --warning: #d3b877;
+        --important: #d3b877;
+        --success: #9cc3a0;
+        --recommended: #9fbfe2;
+        --optional: #a5a39d;
+        --status-good: var(--success);
+        --status-warn: var(--warning);
+        --status-bad: var(--error);
+        --tint-critical: #43302f;
+        --tint-important: #3f3826;
+        --tint-recommended: #2c3a4a;
+        --tint-success: #2c3b30;
+        --cache-hit-bg: #2c3b30;
+        --error-bg: #3a2b2b;
+        --error-border: #6e4a48;
+        --info-bg: #2c3a4a;
+        --info-border: #56708c;
+        --info-text: #bcc6d3;
+        --info-heading: #a6c4e6;
+        --debug-bg: #3f3826;
+        --debug-text: #d3b877;
     }
 }
 

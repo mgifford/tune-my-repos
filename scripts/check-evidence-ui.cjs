@@ -2,8 +2,9 @@
 /**
  * Deterministic browser check for the evidence UI. It serves the static site,
  * mocks GitHub responses, runs the detailed profile, exercises keyboard and
- * export paths, and runs axe in light, dark, contrast-more and forced-colours
- * conditions.
+ * export paths, and runs axe in light and dark, with no contrast preference,
+ * more and less, and in forced colours. Text must reach AAA contrast with more.
+ * Any axe violation fails the check.
  *
  * Prerequisite: install the existing site-check browser dependencies once:
  *   (cd .github/actions/site-check && npm ci --ignore-scripts)
@@ -19,10 +20,12 @@ const { validateEvidenceValue } = require('./validate-evidence.cjs');
 
 let chromium;
 let startStaticServer;
+let ALL_MODES;
+let emulateMode;
 let axeSource;
 try {
   ({ chromium } = require(path.join(actionDir, 'node_modules', 'playwright-core')));
-  ({ startStaticServer } = require(path.join(actionDir, 'site-check.cjs')));
+  ({ startStaticServer, ALL_MODES, emulateMode } = require(path.join(actionDir, 'site-check.cjs')));
   axeSource = fs.readFileSync(path.join(actionDir, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
 } catch (error) {
   console.error('The existing site-check browser dependencies are not installed.');
@@ -178,11 +181,12 @@ async function main() {
       throw new Error(`Keyboard disclosure test failed: ${before}/${afterEnter}/${afterSpace}`);
     }
 
-    async function scan(label) {
+    async function scan(label, aaa = false) {
       await page.evaluate(axeSource);
-      const result = await page.evaluate(async () => window.axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }
-      }));
+      const result = await page.evaluate(async (checkAaa) => window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+        rules: checkAaa ? { 'color-contrast-enhanced': { enabled: true } } : {}
+      }), aaa);
       fs.writeFileSync(path.join(outDir, `axe-${label}.json`), JSON.stringify(result, null, 2));
       const violations = scanTags(result);
       console.log(JSON.stringify({ scan: label, violations, incomplete: result.incomplete.length }));
@@ -190,17 +194,14 @@ async function main() {
     }
 
     const scans = {};
-    scans.light = await scan('light');
-    await page.screenshot({ path: path.join(outDir, 'evidence-light.png'), fullPage: true });
-
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForTimeout(350);
-    scans.dark = await scan('dark');
-    await page.screenshot({ path: path.join(outDir, 'evidence-dark.png'), fullPage: true });
-
-    await page.emulateMedia({ colorScheme: 'light', contrast: 'more' });
-    await page.waitForTimeout(50);
-    scans['contrast-more'] = await scan('contrast-more');
+    for (const mode of ALL_MODES) {
+      const label = mode.name.replace(/, | /g, '-');
+      const session = await emulateMode(page, mode);
+      await page.waitForTimeout(350);
+      scans[label] = await scan(label, mode.contrast === 'more');
+      await page.screenshot({ path: path.join(outDir, `evidence-${label}.png`), fullPage: true });
+      if (session) await session.detach();
+    }
 
     await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference', forcedColors: 'active' });
     await page.waitForTimeout(350);
@@ -209,6 +210,9 @@ async function main() {
 
     await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference', forcedColors: 'none' });
     await page.waitForTimeout(350);
+
+    const failed = Object.entries(scans).filter(([, violations]) => violations.length > 0);
+    if (failed.length > 0) throw new Error(`axe violations: ${JSON.stringify(Object.fromEntries(failed))}`);
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
