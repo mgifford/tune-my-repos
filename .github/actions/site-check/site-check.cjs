@@ -157,21 +157,54 @@ function describe(p) {
   const label = p.kind === 'axe' && p.bestPractice ? 'Best practice (axe)' : LABELS[p.kind];
   const count = isAxe ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
   const example = p.example ? `, for example \`${String(p.example).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 150)}\`` : '';
-  return `${label} on \`${p.page}\`: ${detail}${mode}${count}${example}${p.onLive ? ' (also on the live site)' : ''}`;
+  const lowest = p.lowest ? `, lowest ${p.lowest.ratio}:1 (${p.lowest.colors})` : '';
+  return `${label} on \`${p.page}\`: ${detail}${mode}${count}${lowest}${example}${p.onLive ? ' (also on the live site)' : ''}`;
 }
 
 // Report a rule once when it has the same result in several modes.
 function mergeSchemes(list) {
   const merged = new Map();
   for (const p of list) {
-    const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive].join('|');
+    const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive, p.lowest && p.lowest.ratio].join('|');
     if (merged.has(k)) merged.get(k).schemes.push(p.scheme);
     else merged.set(k, { ...p, schemes: [p.scheme] });
   }
   return [...merged.values()];
 }
 
-function renderSummary({ result, pages, liveUrl, comparisonNote }) {
+// Add up axe's measurements per mode. The target is AAA with more contrast, and AA otherwise.
+// AAA asks for 7:1 where AA asks for 4.5:1, and 4.5:1 where AA asks for 3:1 (large text).
+function summariseContrast(measurements) {
+  const rows = new Map();
+  for (const { mode, texts, unmeasured } of measurements) {
+    const row = rows.get(mode.name)
+      || { name: mode.name, target: mode.contrast === 'more' ? 'AAA' : 'AA', measured: 0, below: 0, unmeasured: 0, low: Infinity, high: 0 };
+    rows.set(mode.name, row);
+    row.unmeasured += unmeasured;
+    for (const { ratio, aa } of texts) {
+      const needed = row.target === 'AA' ? aa : (aa === 3 ? 4.5 : 7);
+      row.measured += 1;
+      if (ratio < needed) row.below += 1;
+      row.low = Math.min(row.low, ratio);
+      row.high = Math.max(row.high, ratio);
+    }
+  }
+  return [...rows.values()];
+}
+
+function renderContrast(measurements) {
+  const rows = summariseContrast(measurements).filter((r) => r.measured || r.unmeasured);
+  if (!rows.length) return [];
+  return [
+    '', '### Measured text contrast', '',
+    '| Mode | Target | Text elements measured | Lowest to highest | Below target | Could not measure |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows.map((r) => `| ${describeModes([r.name])} | ${r.target} | ${r.measured} | ${r.measured ? `${r.low}:1 to ${r.high}:1` : 'none'} | ${r.below} | ${r.unmeasured} |`),
+    '', 'Totals for all pages checked. axe cannot measure text over gradients or images, so check that text by hand.',
+  ];
+}
+
+function renderSummary({ result, pages, liveUrl, comparisonNote, measurements = [] }) {
   const n = mergeSchemes(result.newProblems).length;
   const lines = ['## Site check', ''];
   lines.push(n ? `**Result: failed.** ${n} new problem(s).` : '**Result: passed.** No new problems.');
@@ -190,26 +223,48 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
   section('Best-practice failures already on the live site (not blocking)', result.existingProblems.filter(bestPractice));
   section('Needs human review (not blocking)', result.review);
   section('Third-party requests that failed (not blocking)', result.nonBlocking);
+  lines.push(...renderContrast(measurements));
   lines.push('', 'Automated checks find only some barriers. A pass does not show WCAG conformance.');
   return `${lines.join('\n')}\n`;
 }
 
-async function runAxe(page, axeSource, axeTags, checkAaaContrast) {
+async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContrast }) {
   await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async ({ tags, rules }) => {
-    const { violations, incomplete } = await window.axe.run(document, {
+  return page.evaluate(async ({ tags, rules, measure }) => {
+    const { violations, incomplete, passes } = await window.axe.run(document, {
       runOnly: { type: 'tag', values: tags },
       rules,
-      resultTypes: ['violations', 'incomplete'],
+      resultTypes: ['violations', 'incomplete', ...(measure ? ['passes'] : [])],
     });
+    const contrastOf = (node) => {
+      const check = node.any.find((c) => c.id.startsWith('color-contrast') && c.data && c.data.contrastRatio);
+      return check ? check.data : null;
+    };
     const brief = (list) => list.map((v) => ({
       id: v.id,
       count: v.nodes.length,
       example: v.nodes[0].target.flat().join(' '),
       tags: v.tags,
     }));
-    return { violations: brief(violations), incomplete: brief(incomplete) };
-  }, { tags: axeTags, rules: checkAaaContrast ? { [AAA_CONTRAST_RULE]: { enabled: true } } : {} });
+    // For contrast failures, show the worst element and its measured ratio.
+    const withLowest = (list) => brief(list).map((item, i) => {
+      const worst = list[i].nodes.filter(contrastOf).sort((a, b) => contrastOf(a).contrastRatio - contrastOf(b).contrastRatio)[0];
+      if (!worst) return item;
+      const { contrastRatio, fgColor, bgColor } = contrastOf(worst);
+      return { ...item, example: worst.target.flat().join(' '), lowest: { ratio: contrastRatio, colors: `${fgColor} on ${bgColor}` } };
+    });
+    const nodes = (list) => list.filter((r) => r.id === 'color-contrast').flatMap((r) => r.nodes);
+    const contrast = measure ? {
+      texts: nodes([...violations, ...passes]).map(contrastOf).filter(Boolean)
+        .map((d) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio) })),
+      unmeasured: nodes(incomplete).length,
+    } : null;
+    return { violations: withLowest(violations), incomplete: brief(incomplete), contrast };
+  }, {
+    tags: axeTags,
+    rules: checkAaaContrast ? { [AAA_CONTRAST_RULE]: { enabled: true } } : {},
+    measure: measureContrast,
+  });
 }
 
 // How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
@@ -243,7 +298,8 @@ function axeProblems({ violations, incomplete }, axeTags) {
   const aaaOnly = (v) => v.id === AAA_CONTRAST_RULE && !v.tags.some((t) => axeTags.includes(t));
   const undecided = new Set(incomplete.map((v) => v.id));
   const item = (kind, v) => ({
-    kind, detail: v.id, count: v.count, example: v.example, ...(v.tags.includes('best-practice') ? { bestPractice: true } : {}),
+    kind, detail: v.id, count: v.count, example: v.example,
+    ...(v.lowest ? { lowest: v.lowest } : {}), ...(v.tags.includes('best-practice') ? { bestPractice: true } : {}),
   });
   return [
     ...violations.map((v) => item(aaaOnly(v) ? 'contrast-aaa' : 'axe', v)),
@@ -252,7 +308,7 @@ function axeProblems({ violations, incomplete }, axeTags) {
   ];
 }
 
-async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes }) {
+async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes, measurements }) {
   const problems = [];
   const seen = new Set();
   const add = (kind, page, detail, extra) => {
@@ -304,7 +360,9 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
           await page.reload({ waitUntil: 'load', timeout: 30000 });
           await page.waitForTimeout(500);
         }
-        const found = axeProblems(await runAxe(page, axeSource, axeTags, mode.contrast === 'more'), axeTags);
+        const run = await runAxe(page, axeSource, axeTags, { checkAaaContrast: mode.contrast === 'more', measureContrast: Boolean(measurements) });
+        if (measurements && run.contrast) measurements.push({ mode, ...run.contrast });
+        const found = axeProblems(run, axeTags);
         for (const { kind, detail, ...extra } of found) add(kind, pagePath, detail, { scheme: mode.name, ...extra });
         if (mode === MODES[MODES.length - 1]) {
           const distance = await sidewaysScroll(page);
@@ -355,7 +413,9 @@ async function runCheck(opts) {
       await home.close();
       pages = pickPages(hrefs.filter((href) => !isIgnored(toSitePath(href, localUrl) || '', settings.ignorePaths)), localUrl, opts.maxPages || 10);
     }
-    const prProblems = await inspectSite(context, localUrl, pages, settings);
+    // Measure contrast on the copy being checked only; the live site needs no table.
+    const measurements = [];
+    const prProblems = await inspectSite(context, localUrl, pages, { ...settings, measurements });
     let liveProblems = null;
     let comparisonNote = '';
     let liveUrl = site.liveUrl;
@@ -371,7 +431,7 @@ async function runCheck(opts) {
       liveProblems.push(...await inspectSite(context, liveUrl, again, settings));
       result = compareProblems(prProblems, liveProblems);
     }
-    return { result, pages, liveUrl, comparisonNote };
+    return { result, pages, liveUrl, comparisonNote, measurements };
   } finally {
     await browser.close();
     server.close();
@@ -417,4 +477,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, parseSwitch, runCheck };
+module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, parseSwitch, runCheck };

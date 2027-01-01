@@ -122,6 +122,12 @@ that is fine without them.
 | More | New failures block | Listed for review |
 | Less | New failures block | Not checked |
 
+The summary also has a **Measured text contrast** table. For each mode it gives the
+target, the lowest and highest ratio axe measured, how many text elements miss the
+target, and how many axe could not measure. Use it to see whether AAA is reached
+with more contrast, and whether contrast really drops with less. axe cannot
+measure text over gradients or images, so check that text by hand.
+
 Softer colours for `prefers-contrast: less` therefore have room down to 4.5:1, or
 3:1 for large text, and no further.
 
@@ -169,7 +175,7 @@ problems also appear as error messages on the run.
 
 | Message | What to do |
 | --- | --- |
-| `Accessibility (axe) on /: color-contrast, dark mode, 3 element(s)` | Fix the elements. Look up the rule in the [axe rule list](https://dequeuniversity.com/rules/axe/). The example is only the first element. |
+| `Accessibility (axe) on /: color-contrast, dark mode, 3 element(s)` | Fix the elements. Look up the rule in the [axe rule list](https://dequeuniversity.com/rules/axe/). The example is one element only: for contrast, the lowest ratio found. |
 | `light and dark mode` | The rule fails on the same number of elements in both modes. |
 | `dark mode with more contrast` | The rule fails for people who use dark mode and ask for more contrast. Look for colours set under `prefers-contrast: more`. |
 | `light mode with less contrast` | Colours set under `prefers-contrast: less` are too soft. Keep them at AA. |

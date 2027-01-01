@@ -13,6 +13,7 @@ const {
   compareProblems,
   renderSummary,
   axeProblems,
+  summariseContrast,
   parseSwitch,
   runCheck,
   startStaticServer,
@@ -227,6 +228,19 @@ test('renderSummary: names more-contrast modes in words', () => {
   assert.match(summary(['light, less contrast']), /color-contrast, light mode with less contrast, 1 element/);
 });
 
+test('summariseContrast: counts text below AAA with more contrast and below AA otherwise, allowing for large text', () => {
+  const texts = [{ ratio: 21, aa: 4.5 }, { ratio: 5, aa: 4.5 }, { ratio: 5, aa: 3 }, { ratio: 4, aa: 3 }, { ratio: 2, aa: 3 }];
+  const rows = summariseContrast([
+    { mode: { name: 'dark', contrast: 'no-preference' }, texts, unmeasured: 1 },
+    { mode: { name: 'dark, more contrast', contrast: 'more' }, texts, unmeasured: 0 },
+    { mode: { name: 'dark', contrast: 'no-preference' }, texts: [{ ratio: 1.5, aa: 4.5 }], unmeasured: 2 },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.name, r.target, r.measured, r.below, r.low, r.high, r.unmeasured]), [
+    ['dark', 'AA', 6, 2, 1.5, 21, 3],
+    ['dark, more contrast', 'AAA', 5, 3, 2, 21, 0],
+  ]);
+});
+
 test('parseSwitch: off by default, and a typo stops the check', () => {
   assert.equal(parseSwitch('more-contrast', undefined), false);
   assert.equal(parseSwitch('more-contrast', ''), false);
@@ -345,11 +359,17 @@ test('runCheck: less contrast is held to AA, in light and dark mode', { skip: br
         @media (prefers-contrast: less) { .soft { color: #666 } .faint { color: #aaa } }
         @media (prefers-contrast: less) and (prefers-color-scheme: dark) { .soft { color: #aaa } .faint { color: #444 } }
       </style>
-      <main><h1>Home</h1><p class="soft">Soft but readable</p><p class="faint">Too faint</p></main></html>`,
+      <main><h1>Home</h1><p class="soft">Soft but readable</p><p class="faint">Too faint</p>
+      <p>Plain</p><p style="background: linear-gradient(#fff, #eee); color: #000">Over a gradient</p></main></html>`,
   });
   const opts = { siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', moreContrast: true };
   assert.deepEqual((await runCheck(opts)).result.newProblems, []);
-  const { result } = await runCheck({ ...opts, lessContrast: true });
+  const report = await runCheck({ ...opts, lessContrast: true });
+  const { result } = report;
+  const md = renderSummary(report);
+  assert.match(md, /light mode with less contrast, 1 element\(s\), lowest 2\.32:1 \(#aaaaaa on #ffffff\)/);
+  assert.match(md, /\| light mode with more contrast \| AAA \| 4 \| 21:1 to 21:1 \| 0 \| 1 \|/);
+  assert.match(md, /\| light mode with less contrast \| AA \| 4 \| 2\.32:1 to 21:1 \| 1 \| 1 \|/);
   assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}:${p.count}:${p.example}`),
     ['color-contrast:light, less contrast:1:.faint', 'color-contrast:dark, less contrast:1:.faint']);
   assert.ok(!result.review.some((p) => p.kind === 'contrast-aaa'));
