@@ -5,18 +5,17 @@
 // and, when asked, in both modes again for people who prefer more or less contrast.
 // Problems the live site already has are listed but do not fail the check, so
 // existing issues do not block every update. Results that a tool cannot settle
-// (incomplete axe checks, sideways scrolling at 320 CSS pixels) and text below AAA
-// contrast in the more-contrast modes are listed for a person to review and never
-// fail the check. See action.yml for inputs.
+// (incomplete axe checks, sideways scrolling at 320 CSS pixels) are listed for a
+// person to review and never fail the check. See action.yml for inputs.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 
-const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe'];
+const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe', 'contrast-aaa'];
 // Signals, not verdicts: axe could not decide, or an SC 1.4.10 exception may apply.
-// AAA contrast is a goal only for people who ask for more contrast. Everyone else gets AA.
-const REVIEW = ['axe-incomplete', 'contrast-aaa', 'reflow'];
+const REVIEW = ['axe-incomplete', 'reflow'];
+// AAA contrast is held to only for people who ask for more contrast. Everyone else gets AA.
 const AAA_CONTRAST_RULE = 'color-contrast-enhanced';
 // Naming the WCAG 2.2 tag also turns on target-size, which axe leaves off by default.
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -123,15 +122,21 @@ function compareProblems(prProblems, liveProblems) {
   for (const p of liveProblems || []) {
     if (!live.has(key(p)) || (p.count || 0) > (live.get(key(p)).count || 0)) live.set(key(p), p);
   }
+  const pr = new Map(prProblems.map((p) => [key(p), p]));
+  // All text below AAA, including text below AA, which axe reports under its own rule.
+  const belowAaa = (found, p) => [p, { ...p, kind: 'axe', detail: 'color-contrast' }]
+    .reduce((sum, item) => sum + ((found.get(key(item)) || {}).count || 0), 0);
   const result = { newProblems: [], existingProblems: [], review: [], nonBlocking: [] };
   for (const p of prProblems) {
     if (REVIEW.includes(p.kind)) {
       result.review.push({ ...p, onLive: live.has(key(p)) && p.count <= live.get(key(p)).count });
     } else if (!BLOCKING.includes(p.kind)) result.nonBlocking.push(p);
     else if (!liveProblems) result.newProblems.push(p);
-    else if (p.kind === 'axe') {
+    else if (p.kind === 'axe' || p.kind === 'contrast-aaa') {
       const liveCount = live.has(key(p)) ? live.get(key(p)).count : 0;
-      (p.count > liveCount ? result.newProblems : result.existingProblems).push({ ...p, liveCount });
+      // Raising text from below AA to between AA and AAA is an improvement, not a new AAA failure.
+      const improved = p.kind === 'contrast-aaa' && belowAaa(pr, p) <= belowAaa(live, p);
+      (p.count > liveCount && !improved ? result.newProblems : result.existingProblems).push({ ...p, liveCount });
     } else (live.has(key(p)) ? result.existingProblems : result.newProblems).push(p);
   }
   return result;
@@ -293,7 +298,7 @@ async function emulateMode(page, { colorScheme, contrast }) {
   });
 }
 
-// Turn one axe run into problems. AAA contrast only blocks when axe-tags asks for its tag.
+// Turn one axe run into problems. AAA contrast is its own kind unless axe-tags asks for its tag.
 function axeProblems({ violations, incomplete }, axeTags) {
   const aaaOnly = (v) => v.id === AAA_CONTRAST_RULE && !v.tags.some((t) => axeTags.includes(t));
   const undecided = new Set(incomplete.map((v) => v.id));
