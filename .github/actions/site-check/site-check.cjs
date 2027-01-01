@@ -2,20 +2,20 @@
 // Site check: serve a static site the way GitHub Pages does, open its pages in
 // Chrome, and report JavaScript errors, files that fail to load, broken
 // internal links and axe failures for WCAG A and AA rules in light and dark mode,
-// and, when asked, in both modes again for people who prefer more contrast.
+// and, when asked, in both modes again for people who prefer more or less contrast.
 // Problems the live site already has are listed but do not fail the check, so
 // existing issues do not block every update. Results that a tool cannot settle
-// (incomplete axe checks, sideways scrolling at 320 CSS pixels) and text below AAA
-// contrast are listed for a person to review and never fail the check. See action.yml for inputs.
+// (incomplete axe checks, sideways scrolling at 320 CSS pixels) are listed for a
+// person to review and never fail the check. See action.yml for inputs.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 
-const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe'];
+const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe', 'contrast-aaa'];
 // Signals, not verdicts: axe could not decide, or an SC 1.4.10 exception may apply.
-// AAA contrast is a goal beyond the A and AA rules, so it is listed here too.
-const REVIEW = ['axe-incomplete', 'contrast-aaa', 'reflow'];
+const REVIEW = ['axe-incomplete', 'reflow'];
+// AAA contrast is held to only for people who ask for more contrast. Everyone else gets AA.
 const AAA_CONTRAST_RULE = 'color-contrast-enhanced';
 // Naming the WCAG 2.2 tag also turns on target-size, which axe leaves off by default.
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -25,6 +25,7 @@ const MODES = [
 ];
 // The same two modes with prefers-contrast: more.
 const MORE_CONTRAST_MODES = MODES.map((m) => ({ ...m, name: `${m.name}, more contrast`, contrast: 'more' }));
+const LESS_CONTRAST_MODES = MODES.map((m) => ({ ...m, name: `${m.name}, less contrast`, contrast: 'less' }));
 const LABELS = {
   'js-error': 'JavaScript error',
   'console-error': 'Console error',
@@ -121,27 +122,37 @@ function compareProblems(prProblems, liveProblems) {
   for (const p of liveProblems || []) {
     if (!live.has(key(p)) || (p.count || 0) > (live.get(key(p)).count || 0)) live.set(key(p), p);
   }
+  const pr = new Map(prProblems.map((p) => [key(p), p]));
+  // All text below AAA, including text below AA, which axe reports under its own rule.
+  const belowAaa = (found, p) => [p, { ...p, kind: 'axe', detail: 'color-contrast' }]
+    .reduce((sum, item) => sum + ((found.get(key(item)) || {}).count || 0), 0);
   const result = { newProblems: [], existingProblems: [], review: [], nonBlocking: [] };
   for (const p of prProblems) {
     if (REVIEW.includes(p.kind)) {
       result.review.push({ ...p, onLive: live.has(key(p)) && p.count <= live.get(key(p)).count });
     } else if (!BLOCKING.includes(p.kind)) result.nonBlocking.push(p);
     else if (!liveProblems) result.newProblems.push(p);
-    else if (p.kind === 'axe') {
+    else if (p.kind === 'axe' || p.kind === 'contrast-aaa') {
       const liveCount = live.has(key(p)) ? live.get(key(p)).count : 0;
-      (p.count > liveCount ? result.newProblems : result.existingProblems).push({ ...p, liveCount });
+      // Raising text from below AA to between AA and AAA is an improvement, not a new AAA failure.
+      const improved = p.kind === 'contrast-aaa' && belowAaa(pr, p) <= belowAaa(live, p);
+      (p.count > liveCount && !improved ? result.newProblems : result.existingProblems).push({ ...p, liveCount });
     } else (live.has(key(p)) ? result.existingProblems : result.newProblems).push(p);
   }
   return result;
 }
 
-// 'light and dark mode', 'dark mode with more contrast', or both parts joined.
+// 'light and dark mode', 'dark mode with more contrast', or such parts joined.
 function describeModes(names) {
   const group = (modes, suffix) => {
     const found = modes.filter((m) => names.includes(m.name)).map((m) => m.colorScheme);
     return found.length ? [`${found.join(' and ')} mode${suffix}`] : [];
   };
-  return [...group(MODES, ''), ...group(MORE_CONTRAST_MODES, ' with more contrast')].join(', and ');
+  return [
+    ...group(MODES, ''),
+    ...group(MORE_CONTRAST_MODES, ' with more contrast'),
+    ...group(LESS_CONTRAST_MODES, ' with less contrast'),
+  ].join(', and ');
 }
 
 function describe(p) {
@@ -151,21 +162,54 @@ function describe(p) {
   const label = p.kind === 'axe' && p.bestPractice ? 'Best practice (axe)' : LABELS[p.kind];
   const count = isAxe ? `, ${p.count} element(s)${p.liveCount !== undefined ? `, live site: ${p.liveCount}` : ''}` : '';
   const example = p.example ? `, for example \`${String(p.example).replace(/`/g, "'").replace(/\s+/g, ' ').slice(0, 150)}\`` : '';
-  return `${label} on \`${p.page}\`: ${detail}${mode}${count}${example}${p.onLive ? ' (also on the live site)' : ''}`;
+  const lowest = p.lowest ? `, lowest ${p.lowest.ratio}:1 (${p.lowest.colors})` : '';
+  return `${label} on \`${p.page}\`: ${detail}${mode}${count}${lowest}${example}${p.onLive ? ' (also on the live site)' : ''}`;
 }
 
 // Report a rule once when it has the same result in several modes.
 function mergeSchemes(list) {
   const merged = new Map();
   for (const p of list) {
-    const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive].join('|');
+    const k = [p.kind, p.page, p.detail, p.count, p.liveCount, p.onLive, p.lowest && p.lowest.ratio].join('|');
     if (merged.has(k)) merged.get(k).schemes.push(p.scheme);
     else merged.set(k, { ...p, schemes: [p.scheme] });
   }
   return [...merged.values()];
 }
 
-function renderSummary({ result, pages, liveUrl, comparisonNote }) {
+// Add up axe's measurements per mode. The target is AAA with more contrast, and AA otherwise.
+// AAA asks for 7:1 where AA asks for 4.5:1, and 4.5:1 where AA asks for 3:1 (large text).
+function summariseContrast(measurements) {
+  const rows = new Map();
+  for (const { mode, texts, unmeasured } of measurements) {
+    const row = rows.get(mode.name)
+      || { name: mode.name, target: mode.contrast === 'more' ? 'AAA' : 'AA', measured: 0, below: 0, unmeasured: 0, low: Infinity, high: 0 };
+    rows.set(mode.name, row);
+    row.unmeasured += unmeasured;
+    for (const { ratio, aa } of texts) {
+      const needed = row.target === 'AA' ? aa : (aa === 3 ? 4.5 : 7);
+      row.measured += 1;
+      if (ratio < needed) row.below += 1;
+      row.low = Math.min(row.low, ratio);
+      row.high = Math.max(row.high, ratio);
+    }
+  }
+  return [...rows.values()];
+}
+
+function renderContrast(measurements) {
+  const rows = summariseContrast(measurements).filter((r) => r.measured || r.unmeasured);
+  if (!rows.length) return [];
+  return [
+    '', '### Measured text contrast', '',
+    '| Mode | Target | Text elements measured | Lowest to highest | Below target | Could not measure |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows.map((r) => `| ${describeModes([r.name])} | ${r.target} | ${r.measured} | ${r.measured ? `${r.low}:1 to ${r.high}:1` : 'none'} | ${r.below} | ${r.unmeasured} |`),
+    '', 'Totals for all pages checked. axe cannot measure text over gradients or images, so check that text by hand.',
+  ];
+}
+
+function renderSummary({ result, pages, liveUrl, comparisonNote, measurements = [] }) {
   const n = mergeSchemes(result.newProblems).length;
   const lines = ['## Site check', ''];
   lines.push(n ? `**Result: failed.** ${n} new problem(s).` : '**Result: passed.** No new problems.');
@@ -184,26 +228,48 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
   section('Best-practice failures already on the live site (not blocking)', result.existingProblems.filter(bestPractice));
   section('Needs human review (not blocking)', result.review);
   section('Third-party requests that failed (not blocking)', result.nonBlocking);
+  lines.push(...renderContrast(measurements));
   lines.push('', 'Automated checks find only some barriers. A pass does not show WCAG conformance.');
   return `${lines.join('\n')}\n`;
 }
 
-async function runAxe(page, axeSource, axeTags) {
+async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContrast }) {
   await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async ({ tags, aaaRule }) => {
-    const { violations, incomplete } = await window.axe.run(document, {
+  return page.evaluate(async ({ tags, rules, measure }) => {
+    const { violations, incomplete, passes } = await window.axe.run(document, {
       runOnly: { type: 'tag', values: tags },
-      rules: { [aaaRule]: { enabled: true } },
-      resultTypes: ['violations', 'incomplete'],
+      rules,
+      resultTypes: ['violations', 'incomplete', ...(measure ? ['passes'] : [])],
     });
+    const contrastOf = (node) => {
+      const check = node.any.find((c) => c.id.startsWith('color-contrast') && c.data && c.data.contrastRatio);
+      return check ? check.data : null;
+    };
     const brief = (list) => list.map((v) => ({
       id: v.id,
       count: v.nodes.length,
       example: v.nodes[0].target.flat().join(' '),
       tags: v.tags,
     }));
-    return { violations: brief(violations), incomplete: brief(incomplete) };
-  }, { tags: axeTags, aaaRule: AAA_CONTRAST_RULE });
+    // For contrast failures, show the worst element and its measured ratio.
+    const withLowest = (list) => brief(list).map((item, i) => {
+      const worst = list[i].nodes.filter(contrastOf).sort((a, b) => contrastOf(a).contrastRatio - contrastOf(b).contrastRatio)[0];
+      if (!worst) return item;
+      const { contrastRatio, fgColor, bgColor } = contrastOf(worst);
+      return { ...item, example: worst.target.flat().join(' '), lowest: { ratio: contrastRatio, colors: `${fgColor} on ${bgColor}` } };
+    });
+    const nodes = (list) => list.filter((r) => r.id === 'color-contrast').flatMap((r) => r.nodes);
+    const contrast = measure ? {
+      texts: nodes([...violations, ...passes]).map(contrastOf).filter(Boolean)
+        .map((d) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio) })),
+      unmeasured: nodes(incomplete).length,
+    } : null;
+    return { violations: withLowest(violations), incomplete: brief(incomplete), contrast };
+  }, {
+    tags: axeTags,
+    rules: checkAaaContrast ? { [AAA_CONTRAST_RULE]: { enabled: true } } : {},
+    measure: measureContrast,
+  });
 }
 
 // How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
@@ -222,12 +288,23 @@ async function sidewaysScroll(page) {
   return distance;
 }
 
-// Turn one axe run into problems. AAA contrast only blocks when axe-tags asks for its tag.
+// Playwright cannot emulate prefers-contrast: less, so ask Chrome for it directly.
+async function emulateMode(page, { colorScheme, contrast }) {
+  await page.emulateMedia({ colorScheme, contrast: contrast === 'less' ? 'no-preference' : contrast });
+  if (contrast !== 'less') return;
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: colorScheme }, { name: 'prefers-contrast', value: 'less' }],
+  });
+}
+
+// Turn one axe run into problems. AAA contrast is its own kind unless axe-tags asks for its tag.
 function axeProblems({ violations, incomplete }, axeTags) {
   const aaaOnly = (v) => v.id === AAA_CONTRAST_RULE && !v.tags.some((t) => axeTags.includes(t));
   const undecided = new Set(incomplete.map((v) => v.id));
   const item = (kind, v) => ({
-    kind, detail: v.id, count: v.count, example: v.example, ...(v.tags.includes('best-practice') ? { bestPractice: true } : {}),
+    kind, detail: v.id, count: v.count, example: v.example,
+    ...(v.lowest ? { lowest: v.lowest } : {}), ...(v.tags.includes('best-practice') ? { bestPractice: true } : {}),
   });
   return [
     ...violations.map((v) => item(aaaOnly(v) ? 'contrast-aaa' : 'axe', v)),
@@ -236,7 +313,7 @@ function axeProblems({ violations, incomplete }, axeTags) {
   ];
 }
 
-async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes }) {
+async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes, measurements }) {
   const problems = [];
   const seen = new Set();
   const add = (kind, page, detail, extra) => {
@@ -265,7 +342,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       if (why !== 'net::ERR_ABORTED') failed(r.url(), why);
     });
     try {
-      await page.emulateMedia({ colorScheme: modes[0].colorScheme, contrast: modes[0].contrast });
+      await emulateMode(page, modes[0]);
       await page.goto(siteUrl + pagePath.slice(1), { waitUntil: 'load', timeout: 30000 });
       await page.waitForTimeout(500);
       // Fetch links from inside the page, so they resolve the same way the page did.
@@ -284,15 +361,19 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       for (const mode of modes) {
         if (mode !== modes[0]) {
           // Load again, as scripts may read the preference only once, and let colour transitions finish.
-          await page.emulateMedia({ colorScheme: mode.colorScheme, contrast: mode.contrast });
+          await emulateMode(page, mode);
           await page.reload({ waitUntil: 'load', timeout: 30000 });
           await page.waitForTimeout(500);
         }
-        const found = axeProblems(await runAxe(page, axeSource, axeTags), axeTags);
+        const run = await runAxe(page, axeSource, axeTags, { checkAaaContrast: mode.contrast === 'more', measureContrast: Boolean(measurements) });
+        if (measurements && run.contrast) measurements.push({ mode, ...run.contrast });
+        const found = axeProblems(run, axeTags);
         for (const { kind, detail, ...extra } of found) add(kind, pagePath, detail, { scheme: mode.name, ...extra });
+        if (mode === MODES[MODES.length - 1]) {
+          const distance = await sidewaysScroll(page);
+          if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
+        }
       }
-      const distance = await sidewaysScroll(page);
-      if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
     } catch (e) {
       add('missing-file', pagePath, `${pagePath} did not load (${e.message.split('\n')[0]})`);
     }
@@ -315,7 +396,8 @@ async function runCheck(opts) {
     axeSource,
     axeTags: opts.axeTags || WCAG_AA_TAGS,
     ignorePaths: opts.ignorePaths || [],
-    modes: opts.moreContrast ? [...MODES, ...MORE_CONTRAST_MODES] : MODES,
+    // less-contrast goes last, as its emulation stays on until the page closes.
+    modes: [...MODES, ...(opts.moreContrast ? MORE_CONTRAST_MODES : []), ...(opts.lessContrast ? LESS_CONTRAST_MODES : [])],
   };
   const { chromium } = require('playwright-core');
   const server = await startStaticServer(siteDir, site.basePath);
@@ -336,7 +418,9 @@ async function runCheck(opts) {
       await home.close();
       pages = pickPages(hrefs.filter((href) => !isIgnored(toSitePath(href, localUrl) || '', settings.ignorePaths)), localUrl, opts.maxPages || 10);
     }
-    const prProblems = await inspectSite(context, localUrl, pages, settings);
+    // Measure contrast on the copy being checked only; the live site needs no table.
+    const measurements = [];
+    const prProblems = await inspectSite(context, localUrl, pages, { ...settings, measurements });
     let liveProblems = null;
     let comparisonNote = '';
     let liveUrl = site.liveUrl;
@@ -352,7 +436,7 @@ async function runCheck(opts) {
       liveProblems.push(...await inspectSite(context, liveUrl, again, settings));
       result = compareProblems(prProblems, liveProblems);
     }
-    return { result, pages, liveUrl, comparisonNote };
+    return { result, pages, liveUrl, comparisonNote, measurements };
   } finally {
     await browser.close();
     server.close();
@@ -379,6 +463,7 @@ async function main(env) {
     axeTags: list(env.AXE_TAGS || WCAG_AA_TAGS.join(',')),
     ignorePaths: list(env.IGNORE_PATHS).map(sitePath),
     moreContrast: parseSwitch('more-contrast', env.MORE_CONTRAST),
+    lessContrast: parseSwitch('less-contrast', env.LESS_CONTRAST),
     chromePath: env.CHROME_PATH,
   });
   const md = renderSummary(report);
@@ -397,4 +482,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, parseSwitch, runCheck };
+module.exports = { deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, parseSwitch, runCheck };
