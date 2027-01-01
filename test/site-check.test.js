@@ -224,6 +224,7 @@ test('renderSummary: names more-contrast modes in words', () => {
   assert.match(summary(['dark, more contrast']), /color-contrast, dark mode with more contrast, 1 element/);
   assert.match(summary(['light', 'dark', 'light, more contrast', 'dark, more contrast']),
     /color-contrast, light and dark mode, and light and dark mode with more contrast, 1 element/);
+  assert.match(summary(['light, less contrast']), /color-contrast, light mode with less contrast, 1 element/);
 });
 
 test('parseSwitch: off by default, and a typo stops the check', () => {
@@ -326,10 +327,30 @@ test('runCheck: more contrast, AAA contrast and best practices', { skip: browser
     const { result } = await runCheck({ ...opts, moreContrast: true });
     assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}`), ['color-contrast:dark, more contrast']);
     const aaa = result.review.filter((p) => p.kind === 'contrast-aaa');
-    assert.deepEqual(aaa.map((p) => `${p.scheme}:${p.count}`), ['light:1', 'light, more contrast:1']);
+    assert.deepEqual(aaa.map((p) => `${p.scheme}:${p.count}`), ['light, more contrast:1'], 'AAA applies only with more contrast');
+    assert.ok(!before.review.some((p) => p.kind === 'contrast-aaa'));
     const tagged = (await runCheck({ ...opts, liveUrl: 'none', axeTags: ['wcag2aa', 'best-practice'] })).result;
     assert.ok(tagged.newProblems.some((p) => p.detail === 'region' && p.bestPractice));
   } finally {
     live.close();
   }
+});
+
+test('runCheck: less contrast is held to AA, in light and dark mode', { skip: browserAvailable() }, async () => {
+  const dir = writeSite('less', {
+    'index.html': `<!doctype html><html lang="en"><title>Home</title>
+      <style>
+        body { background: #fff; color: #000 }
+        @media (prefers-color-scheme: dark) { body { background: #111; color: #fff } }
+        @media (prefers-contrast: less) { .soft { color: #666 } .faint { color: #aaa } }
+        @media (prefers-contrast: less) and (prefers-color-scheme: dark) { .soft { color: #aaa } .faint { color: #444 } }
+      </style>
+      <main><h1>Home</h1><p class="soft">Soft but readable</p><p class="faint">Too faint</p></main></html>`,
+  });
+  const opts = { siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', moreContrast: true };
+  assert.deepEqual((await runCheck(opts)).result.newProblems, []);
+  const { result } = await runCheck({ ...opts, lessContrast: true });
+  assert.deepEqual(result.newProblems.map((p) => `${p.detail}:${p.scheme}:${p.count}:${p.example}`),
+    ['color-contrast:light, less contrast:1:.faint', 'color-contrast:dark, less contrast:1:.faint']);
+  assert.ok(!result.review.some((p) => p.kind === 'contrast-aaa'));
 });

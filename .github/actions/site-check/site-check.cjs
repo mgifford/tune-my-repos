@@ -2,11 +2,12 @@
 // Site check: serve a static site the way GitHub Pages does, open its pages in
 // Chrome, and report JavaScript errors, files that fail to load, broken
 // internal links and axe failures for WCAG A and AA rules in light and dark mode,
-// and, when asked, in both modes again for people who prefer more contrast.
+// and, when asked, in both modes again for people who prefer more or less contrast.
 // Problems the live site already has are listed but do not fail the check, so
 // existing issues do not block every update. Results that a tool cannot settle
 // (incomplete axe checks, sideways scrolling at 320 CSS pixels) and text below AAA
-// contrast are listed for a person to review and never fail the check. See action.yml for inputs.
+// contrast in the more-contrast modes are listed for a person to review and never
+// fail the check. See action.yml for inputs.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,7 +15,7 @@ const http = require('node:http');
 
 const BLOCKING = ['js-error', 'console-error', 'missing-file', 'broken-link', 'axe'];
 // Signals, not verdicts: axe could not decide, or an SC 1.4.10 exception may apply.
-// AAA contrast is a goal beyond the A and AA rules, so it is listed here too.
+// AAA contrast is a goal only for people who ask for more contrast. Everyone else gets AA.
 const REVIEW = ['axe-incomplete', 'contrast-aaa', 'reflow'];
 const AAA_CONTRAST_RULE = 'color-contrast-enhanced';
 // Naming the WCAG 2.2 tag also turns on target-size, which axe leaves off by default.
@@ -25,6 +26,7 @@ const MODES = [
 ];
 // The same two modes with prefers-contrast: more.
 const MORE_CONTRAST_MODES = MODES.map((m) => ({ ...m, name: `${m.name}, more contrast`, contrast: 'more' }));
+const LESS_CONTRAST_MODES = MODES.map((m) => ({ ...m, name: `${m.name}, less contrast`, contrast: 'less' }));
 const LABELS = {
   'js-error': 'JavaScript error',
   'console-error': 'Console error',
@@ -135,13 +137,17 @@ function compareProblems(prProblems, liveProblems) {
   return result;
 }
 
-// 'light and dark mode', 'dark mode with more contrast', or both parts joined.
+// 'light and dark mode', 'dark mode with more contrast', or such parts joined.
 function describeModes(names) {
   const group = (modes, suffix) => {
     const found = modes.filter((m) => names.includes(m.name)).map((m) => m.colorScheme);
     return found.length ? [`${found.join(' and ')} mode${suffix}`] : [];
   };
-  return [...group(MODES, ''), ...group(MORE_CONTRAST_MODES, ' with more contrast')].join(', and ');
+  return [
+    ...group(MODES, ''),
+    ...group(MORE_CONTRAST_MODES, ' with more contrast'),
+    ...group(LESS_CONTRAST_MODES, ' with less contrast'),
+  ].join(', and ');
 }
 
 function describe(p) {
@@ -188,12 +194,12 @@ function renderSummary({ result, pages, liveUrl, comparisonNote }) {
   return `${lines.join('\n')}\n`;
 }
 
-async function runAxe(page, axeSource, axeTags) {
+async function runAxe(page, axeSource, axeTags, checkAaaContrast) {
   await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async ({ tags, aaaRule }) => {
+  return page.evaluate(async ({ tags, rules }) => {
     const { violations, incomplete } = await window.axe.run(document, {
       runOnly: { type: 'tag', values: tags },
-      rules: { [aaaRule]: { enabled: true } },
+      rules,
       resultTypes: ['violations', 'incomplete'],
     });
     const brief = (list) => list.map((v) => ({
@@ -203,7 +209,7 @@ async function runAxe(page, axeSource, axeTags) {
       tags: v.tags,
     }));
     return { violations: brief(violations), incomplete: brief(incomplete) };
-  }, { tags: axeTags, aaaRule: AAA_CONTRAST_RULE });
+  }, { tags: axeTags, rules: checkAaaContrast ? { [AAA_CONTRAST_RULE]: { enabled: true } } : {} });
 }
 
 // How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
@@ -220,6 +226,16 @@ async function sidewaysScroll(page) {
   });
   await page.setViewportSize(original);
   return distance;
+}
+
+// Playwright cannot emulate prefers-contrast: less, so ask Chrome for it directly.
+async function emulateMode(page, { colorScheme, contrast }) {
+  await page.emulateMedia({ colorScheme, contrast: contrast === 'less' ? 'no-preference' : contrast });
+  if (contrast !== 'less') return;
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: colorScheme }, { name: 'prefers-contrast', value: 'less' }],
+  });
 }
 
 // Turn one axe run into problems. AAA contrast only blocks when axe-tags asks for its tag.
@@ -265,7 +281,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       if (why !== 'net::ERR_ABORTED') failed(r.url(), why);
     });
     try {
-      await page.emulateMedia({ colorScheme: modes[0].colorScheme, contrast: modes[0].contrast });
+      await emulateMode(page, modes[0]);
       await page.goto(siteUrl + pagePath.slice(1), { waitUntil: 'load', timeout: 30000 });
       await page.waitForTimeout(500);
       // Fetch links from inside the page, so they resolve the same way the page did.
@@ -284,15 +300,17 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
       for (const mode of modes) {
         if (mode !== modes[0]) {
           // Load again, as scripts may read the preference only once, and let colour transitions finish.
-          await page.emulateMedia({ colorScheme: mode.colorScheme, contrast: mode.contrast });
+          await emulateMode(page, mode);
           await page.reload({ waitUntil: 'load', timeout: 30000 });
           await page.waitForTimeout(500);
         }
-        const found = axeProblems(await runAxe(page, axeSource, axeTags), axeTags);
+        const found = axeProblems(await runAxe(page, axeSource, axeTags, mode.contrast === 'more'), axeTags);
         for (const { kind, detail, ...extra } of found) add(kind, pagePath, detail, { scheme: mode.name, ...extra });
+        if (mode === MODES[MODES.length - 1]) {
+          const distance = await sidewaysScroll(page);
+          if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
+        }
       }
-      const distance = await sidewaysScroll(page);
-      if (distance > 1) add('reflow', pagePath, 'the page scrolls sideways at 320 CSS pixels', { count: distance });
     } catch (e) {
       add('missing-file', pagePath, `${pagePath} did not load (${e.message.split('\n')[0]})`);
     }
@@ -315,7 +333,8 @@ async function runCheck(opts) {
     axeSource,
     axeTags: opts.axeTags || WCAG_AA_TAGS,
     ignorePaths: opts.ignorePaths || [],
-    modes: opts.moreContrast ? [...MODES, ...MORE_CONTRAST_MODES] : MODES,
+    // less-contrast goes last, as its emulation stays on until the page closes.
+    modes: [...MODES, ...(opts.moreContrast ? MORE_CONTRAST_MODES : []), ...(opts.lessContrast ? LESS_CONTRAST_MODES : [])],
   };
   const { chromium } = require('playwright-core');
   const server = await startStaticServer(siteDir, site.basePath);
@@ -379,6 +398,7 @@ async function main(env) {
     axeTags: list(env.AXE_TAGS || WCAG_AA_TAGS.join(',')),
     ignorePaths: list(env.IGNORE_PATHS).map(sitePath),
     moreContrast: parseSwitch('more-contrast', env.MORE_CONTRAST),
+    lessContrast: parseSwitch('less-contrast', env.LESS_CONTRAST),
     chromePath: env.CHROME_PATH,
   });
   const md = renderSummary(report);
