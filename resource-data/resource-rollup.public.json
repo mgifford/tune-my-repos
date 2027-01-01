@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-02T05:33:53.513Z",
+  "generated_at": "2027-01-01T16:29:16.543Z",
   "window": {
     "start": "2026-11-25T00:56:11.643Z",
-    "end": "2026-12-02T05:33:53.455Z"
+    "end": "2027-01-01T16:29:16.497Z"
   },
   "event_count": 5,
   "project_count": 2,
@@ -74,10 +74,10 @@
     "unverified_tasks": 0,
     "failed_tasks": 0,
     "api": {
-      "requests": 1084,
-      "status_200": 868,
+      "requests": 1054,
+      "status_200": 837,
       "status_304": 0,
-      "failed": 216,
+      "failed": 217,
       "cache_hits": 0,
       "cache_misses": 144,
       "repositories_evaluated": 144,
@@ -85,14 +85,14 @@
       "carried_forward": 0,
       "security_checks": 576,
       "complete": true,
-      "requests_per_evaluated_repository": 7.527777777777778,
+      "requests_per_evaluated_repository": 7.319444444444445,
       "cache_hit_rate": 0,
       "not_modified_rate": 0
     },
     "ci": {
       "workflow_runs": 1,
-      "workflow_elapsed_ms": 192338,
-      "job_elapsed_ms": 188634,
+      "workflow_elapsed_ms": 151738,
+      "job_elapsed_ms": 149977,
       "failed_runs": 0,
       "retried_runs": 0,
       "cancelled_runs": 0,
@@ -128,9 +128,9 @@
   "monitoring": {
     "events": 2,
     "duration_ms": 0,
-    "cpu_seconds": 0.106599,
+    "cpu_seconds": 0.090191,
     "estimated_wh": null,
-    "ledger_bytes": 24400,
+    "ledger_bytes": 24402,
     "raw_bytes": 0
   },
   "limitations": [

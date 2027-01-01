@@ -1,6 +1,6 @@
 # Resource accounting summary
 
-Generated: 2026-12-02T05:33:53.513Z
+Generated: 2027-01-01T16:29:16.543Z
 
 Events: 5. Projects: 2. Tasks: 2.
 
@@ -43,15 +43,15 @@ Methods: codecarbon-process-energy-model. Boundaries: process-and-descendants.
 | Verified tasks | 0 |
 | Unverified or in-progress tasks | 0 |
 | Failed tasks | 0 |
-| GitHub API requests | 1084 |
-| Requests per evaluated repository | 7.53 |
+| GitHub API requests | 1054 |
+| Requests per evaluated repository | 7.32 |
 | HTTP 304 rate | 0.0% |
 | Cache hit rate | 0.0% |
 | Repositories evaluated | 144 |
 | Inventory scan complete | yes |
 | Workflow runs | 1 |
-| Workflow elapsed time | 192338 ms |
-| Summed job execution time | 188634 ms |
+| Workflow elapsed time | 151738 ms |
+| Summed job execution time | 149977 ms |
 
 ## Measurement quality
 
@@ -79,8 +79,8 @@ Absolute totals above remain the primary record. A ratio is not shown when its d
 | --- | --- |
 | Monitoring events | 2 |
 | Collection time | 0 ms |
-| Collector CPU time | 0.107 CPU-seconds |
-| Ledger size | 24400 bytes |
+| Collector CPU time | 0.09 CPU-seconds |
+| Ledger size | 24402 bytes |
 | Raw measurement size | 0 bytes |
 
 ## Limitations
