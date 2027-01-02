@@ -359,3 +359,25 @@ available to the next query.
 - Confidence: high
 - Review after: 2027-12-31
 - Status: current
+
+### 2027-01-02 — axe-core misreads text colour under Windows contrast themes
+- Scope: axe-core 4.14.1 `color-contrast` with `forced-colors: active`, in Chrome and Edge.
+- Lesson: axe can report the site's own text colour against the system background,
+  so a button painted white on black is listed as 1.26:1. Firefox does not show this.
+  Compare `getComputedStyle` colours instead, which matched the painted pixels.
+- Evidence: `#analyzeBtn` in Chrome, reported as `#010409` on `#000000` while the
+  screenshot pixels were `#ffffff` on `#000000`; [#218](https://github.com/mgifford/tune-my-repos/pull/218).
+- Confidence: high for these versions
+- Review after: 2027-06-30
+- Status: current
+
+### 2027-01-02 — Build a GitHub Pages site with its own Sass version
+- Scope: local checks of Jekyll sites that use the `github-pages` gem.
+- Lesson: that gem uses Sass 3.7.4, which passes `@use` through as plain text. A
+  current Sass loads the file it names, so a local build can show problems that the
+  live site does not have. If a local result and CI disagree, compare the builds first.
+- Evidence: ox.ca, where a local build loaded the theme and showed 1.18:1 text that
+  was not on the live site; [ox.ca#71](https://github.com/mgifford/ox.ca/pull/71).
+- Confidence: high
+- Review after: 2027-06-30
+- Status: current

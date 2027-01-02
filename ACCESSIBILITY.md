@@ -48,6 +48,7 @@ A failed check stops a merge only if the repository makes it a required check. A
 ## Other checks in this repository
 
 - [`accessibility.yml`](.github/workflows/accessibility.yml) scans the published home page after each push to `main` and once a month, and files issues for what it finds.
+- [`real-contrast.yml`](.github/workflows/real-contrast.yml) opens the live sites with the real Windows and macOS contrast settings, in Chrome, Edge, Firefox and Safari. Start it by hand. See the [guide](docs/REAL-CONTRAST.md).
 - `npm run browser:regressions` checks the loading state with axe-core in light and dark mode, with no contrast preference, more and less. It also runs in the site check workflow.
 
 ## Contrast
