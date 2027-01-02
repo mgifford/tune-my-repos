@@ -531,8 +531,8 @@ npm run evidence:ui-check
 ```
 
 The UI check serves the site, mocks GitHub, uses the detailed profile, runs
-keyboard activation, exports evidence and runs axe-core in light, dark,
-contrast-more and forced-colours emulation. It reports detector results, not
+keyboard activation, exports evidence and runs axe-core in light and dark
+mode with no contrast preference, more and less, and in forced-colours emulation. It reports detector results, not
 conformance. Automated tools do not cover screen-reader output, zoom, reflow
 or every keyboard context. Those still require manual testing.
 

@@ -42,7 +42,7 @@
 
 .accordion-trigger:hover {
     background: none;
-    color: var(--primary-color);
+    color: var(--link);
 }
 
 .accordion-icon {

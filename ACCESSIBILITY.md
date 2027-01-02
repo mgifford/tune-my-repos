@@ -35,7 +35,7 @@ The [Tune My Repos dashboard](https://mgifford.github.io/tune-my-repos/) does no
 
 ## What the check does
 
-It loads pages of the built site in Chrome, in light and dark mode, and compares them with the live site. A repository can also turn on checks with `prefers-contrast: more` or `less`, and make axe-core best-practice rules block. This repository uses `more` and best practices.
+It loads pages of the built site in Chrome, in light and dark mode, and compares them with the live site. A repository can also turn on checks with `prefers-contrast: more` or `less`, and make axe-core best-practice rules block. This repository uses all three.
 
 - **Fails on new problems:** axe-core failures for WCAG 2.2 A and AA rules, text below AAA contrast when a visitor asks for more contrast, JavaScript errors, missing files, and broken internal links.
 - **Lists for a person to review:** results axe-core could not decide, and pages that scroll sideways at 320 CSS pixels.
@@ -46,7 +46,19 @@ A failed check stops a merge only if the repository makes it a required check. A
 ## Other checks in this repository
 
 - [`accessibility.yml`](.github/workflows/accessibility.yml) scans the published home page after each push to `main` and once a month, and files issues for what it finds.
-- `npm run browser:regressions` checks the loading state with axe-core in light and dark mode. It also runs in the site check workflow.
+- `npm run browser:regressions` checks the loading state with axe-core in light and dark mode, with no contrast preference, more and less. It also runs in the site check workflow.
+
+## Contrast
+
+The pages follow the visitor's contrast setting, in light and dark mode:
+
+| Setting | Text contrast |
+| --- | --- |
+| No preference | WCAG 2.2 AA |
+| `prefers-contrast: more` | WCAG 2.2 AAA |
+| `prefers-contrast: less` | Softer colours, never below AA |
+
+The colours are custom properties at the top of `styles.css`, changed for each setting near the end. `test/contrast-tokens.test.js` checks every text and background pair in all six modes. Add new pairs there.
 
 ## Add the check to another repository
 

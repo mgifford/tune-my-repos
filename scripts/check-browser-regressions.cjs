@@ -4,7 +4,8 @@
  * Browser regressions that the static site check cannot see.
  *
  * 1. The loading state exists only after analysis starts; show it and run axe
- *    in both colour schemes.
+ *    in light and dark, with no contrast preference, more and less. Text must
+ *    reach AAA contrast with more, and AA otherwise.
  * 2. The local token loader must accept config.js and .env. These checks route
  *    the two files in the browser so no real token or local file is needed.
  *
@@ -18,16 +19,15 @@ const path = require('node:path');
 const repoRoot = path.join(__dirname, '..');
 const siteCheckDir = path.join(repoRoot, '.github', 'actions', 'site-check');
 const { chromium } = require(path.join(siteCheckDir, 'node_modules', 'playwright-core'));
-const { startStaticServer } = require(path.join(siteCheckDir, 'site-check.cjs'));
+const { startStaticServer, ALL_MODES, emulateMode } = require(path.join(siteCheckDir, 'site-check.cjs'));
 const axeSource = fs.readFileSync(path.join(siteCheckDir, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
-
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function checkLoadingState(browser, origin) {
     const failures = [];
-    for (const colorScheme of ['light', 'dark']) {
-        const context = await browser.newContext({ colorScheme, bypassCSP: true, serviceWorkers: 'block' });
+    for (const mode of ALL_MODES) {
+        const context = await browser.newContext({ bypassCSP: true, serviceWorkers: 'block' });
         const page = await context.newPage();
+        await emulateMode(page, mode);
         await page.goto(`${origin}/`, { waitUntil: 'load', timeout: 30000 });
         await page.evaluate(() => {
             document.getElementById('loadingSection').classList.remove('hidden');
@@ -37,18 +37,19 @@ async function checkLoadingState(browser, origin) {
             document.getElementById('progressFill').style.width = '45%';
         });
         await page.addScriptTag({ content: axeSource });
-        const violations = await page.evaluate(async () => {
+        const violations = await page.evaluate(async (aaa) => {
             const result = await window.axe.run(document, {
-                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }
+                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+                rules: aaa ? { 'color-contrast-enhanced': { enabled: true } } : {}
             });
             return result.violations.map((violation) => ({
                 id: violation.id,
                 impact: violation.impact,
                 targets: violation.nodes.slice(0, 5).map((node) => node.target.join(' '))
             }));
-        });
+        }, mode.contrast === 'more');
         for (const violation of violations) {
-            failures.push(`${colorScheme}: ${violation.id} (${violation.impact}) at ${violation.targets.join(', ')}`);
+            failures.push(`${mode.name}: ${violation.id} (${violation.impact}) at ${violation.targets.join(', ')}`);
         }
         await context.close();
     }
@@ -113,7 +114,7 @@ async function main() {
             process.exitCode = 1;
             return;
         }
-        console.log('Browser regressions passed: loading-state contrast (light/dark) and token loading (config.js/.env).');
+        console.log('Browser regressions passed: loading-state contrast (all six modes) and token loading (config.js/.env).');
     } finally {
         await browser.close();
         server.close();

@@ -27,6 +27,7 @@ jobs:
         with:
           axe-tags: wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa,best-practice
           more-contrast: true
+          less-contrast: true
 
       - name: Check dynamic loading-state contrast and token loading
         run: node scripts/check-browser-regressions.cjs

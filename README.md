@@ -431,8 +431,8 @@ data is **not published from this repository at all**:
 Run `npm test` (uses Node's built-in test runner, no dependencies) to run the policy engine, schema
 validator, rollup generator, and fixture-conformance test suites in `test/`.
 
-`npm run browser:regressions` checks the dynamic loading state with axe in light and dark and
-verifies that the local `config.js` and `.env` token paths are wired. It uses the browser packages
+`npm run browser:regressions` checks the dynamic loading state with axe in light and dark, with
+more and less contrast, and verifies that the local `config.js` and `.env` token paths are wired. It uses the browser packages
 installed by the site-check action; run `npm ci --prefix .github/actions/site-check` first.
 
 ### Shared site check for other repositories
