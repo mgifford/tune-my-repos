@@ -16,7 +16,7 @@ test('real contrast: no change or no first result is unknown, not a pass', () =>
 
 test('real contrast: AAA applies only to more contrast in the page\'s own colours', () => {
   assert.equal(targetFor({ contrast: 'more', forced: false }), 'AAA');
-  assert.equal(targetFor({ contrast: 'more', forced: true }), 'system colours');
+  assert.equal(targetFor({ contrast: 'more', forced: true }), 'system colours, 4.5:1');
   assert.equal(targetFor({ contrast: 'less', forced: false }), 'AA');
 });
 

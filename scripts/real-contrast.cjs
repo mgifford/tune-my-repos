@@ -35,7 +35,7 @@ function isMeasured(result) {
 
 // AAA applies only when the page sees more contrast and the browser keeps the page's colours.
 function targetFor(media) {
-  if (media.forced) return 'system colours';
+  if (media.forced) return 'system colours, 4.5:1';
   return media.contrast === 'more' ? 'AAA' : 'AA';
 }
 
@@ -80,7 +80,7 @@ const SYSTEMS = {
       name: `Increase contrast, ${mode}`,
       dark: mode === 'dark',
       turnOn: () => {
-        if (mode === 'dark') run('defaults', ['write', '-g', 'AppleInterfaceStyle', 'Dark']);
+        if (mode === 'dark') run('osascript', ['-e', 'tell application "System Events" to tell appearance preferences to set dark mode to true']);
         run('defaults', ['write', 'com.apple.universalaccess', 'increaseContrast', '-bool', 'true']);
         const ask = "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast";
         return /^(true|1)$/.test(run('osascript', ['-l', 'JavaScript', '-e', ask]));
@@ -111,6 +111,35 @@ const MEASURE = `const [aaa, done] = arguments;
     done({ below: nodes(r.violations).map((n) => n.target.join(' ') + ' ' + n.any[0].data.contrastRatio + ':1 (' + n.any[0].data.fgColor + ' on ' + n.any[0].data.bgColor + ')'), unmeasured: nodes(r.incomplete).length, passed: nodes(r.passes).length });
   }, (e) => done({ error: String(e) }));`;
 
+// With system colours, axe-core 4.14.1 reads the site's own text colour in Chrome and Edge, not the
+// one that is painted, and reports failures that are not there. The computed colours do match
+// what is painted, so compare those. 4.5:1 finds text that the system colours did not reach.
+const MEASURE_SYSTEM_COLOURS = `const rgb = (c) => (c.match(/^rgba?\\(([^)]+)\\)$/) || [, ''])[1].split(/[ ,/]+/).map(Number);
+  const light = (c) => c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const out = { below: [], unmeasured: 0, passed: 0 };
+  for (const el of document.body.querySelectorAll('*')) {
+    const box = el.getBoundingClientRect();
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || box.width < 2 || box.height < 2) continue;
+    if (el.closest('script, style, noscript, svg, :disabled, [aria-disabled="true"]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const text = rgb(getComputedStyle(el).color);
+    let at = el;
+    let back = [];
+    let image = false;
+    while (at) {
+      const style = getComputedStyle(at);
+      image = image || style.backgroundImage !== 'none';
+      back = rgb(style.backgroundColor);
+      if (back[3] !== 0) break;
+      at = at.parentElement;
+    }
+    if (!at || image || text.length !== 3 || back.length !== 3) { out.unmeasured += 1; continue; }
+    const [a, b] = [light(text), light(back)].sort((x, y) => x - y);
+    const ratio = (b + 0.05) / (a + 0.05);
+    if (ratio >= 4.5) out.passed += 1;
+    else out.below.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + ' ' + ratio.toFixed(2) + ':1 (' + text + ' on ' + back + ')');
+  }
+  return out;`;
+
 // Open every page in one fresh browser. Each site starts with nothing saved.
 async function testBrowser(driver, port, pages, label, outDir) {
   const child = spawn(driver.command, driver.args(port), { stdio: 'ignore' });
@@ -132,9 +161,14 @@ async function testBrowser(driver, port, pages, label, outDir) {
       await webdriver(port, 'POST', `${session}/url`, { url: page });
       await wait(1500); // Let colour transitions finish.
       const media = await script(MEDIA);
-      await script(`${fs.readFileSync(AXE, 'utf8')}; window.axe = axe;`);
-      const contrast = await script(MEASURE, [targetFor(media) === 'AAA'], 'async');
-      if (contrast.error) throw new Error(contrast.error);
+      let contrast;
+      if (media.forced) {
+        contrast = await script(MEASURE_SYSTEM_COLOURS);
+      } else {
+        await script(`${fs.readFileSync(AXE, 'utf8')}; window.axe = axe;`);
+        contrast = await script(MEASURE, [targetFor(media) === 'AAA'], 'async');
+        if (contrast.error) throw new Error(contrast.error);
+      }
       results[page] = { media, ...contrast };
       const file = `${label}-${driver.name}-${new URL(page).pathname.replace(/\W+/g, '') || 'home'}.png`.toLowerCase().replace(/\s+/g, '-');
       fs.writeFileSync(path.join(outDir, file), Buffer.from(await webdriver(port, 'GET', `${session}/screenshot`), 'base64'));
