@@ -218,8 +218,9 @@ function recommendMoreContrast(support, measurements) {
   };
   const messages = [];
   if (names('missing')) {
+    const missing = new Set(support.filter((s) => s.state === 'missing').map((s) => s.page));
     const counts = MODES.map((mode) => {
-      const texts = measurements.filter((m) => m.mode.name === mode.name).flatMap((m) => m.texts);
+      const texts = measurements.filter((m) => missing.has(m.page) && m.mode.name === mode.name).flatMap((m) => m.texts);
       // Text below AA is left out, as it is already reported as a failure.
       return { mode, total: texts.length, below: texts.filter((t) => t.ratio >= t.aa && t.ratio < aaaRatio(t.aa)) };
     }).filter((c) => c.total);
@@ -492,7 +493,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
           await firstVisit(page, siteUrl + pagePath.slice(1));
         }
         const run = await runAxe(page, axeSource, axeTags, { checkAaaContrast: mode.contrast === 'more', measureContrast: Boolean(measurements) });
-        if (measurements && run.contrast) measurements.push({ mode, ...run.contrast });
+        if (measurements && run.contrast) measurements.push({ page: pagePath, mode, ...run.contrast });
         const found = axeProblems(run, axeTags);
         for (const { kind, detail, ...extra } of found) add(kind, pagePath, detail, { scheme: mode.name, ...extra });
         if (mode === MODES[MODES.length - 1]) {
