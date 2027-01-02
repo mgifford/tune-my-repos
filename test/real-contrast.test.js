@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { describeChange, targetFor, renderReport } = require('../scripts/real-contrast.cjs');
+const { describeChange, isMeasured, targetFor, renderReport } = require('../scripts/real-contrast.cjs');
 
 const plain = { contrast: 'no-preference', forced: false };
 
@@ -18,6 +18,19 @@ test('real contrast: AAA applies only to more contrast in the page\'s own colour
   assert.equal(targetFor({ contrast: 'more', forced: false }), 'AAA');
   assert.equal(targetFor({ contrast: 'more', forced: true }), 'system colours');
   assert.equal(targetFor({ contrast: 'less', forced: false }), 'AA');
+});
+
+test('real contrast: a page where axe found no text was not tested', () => {
+  assert.equal(isMeasured({ passed: 0, below: [] }), false);
+  assert.equal(isMeasured(undefined), false);
+  assert.equal(isMeasured({ passed: 3, below: [] }), true);
+});
+
+test('real contrast: the report says which text is below target, and how much was measured', () => {
+  const row = { setting: 'Dark', browser: 'Safari 1', page: '/a/', change: 'prefers-contrast: more', target: 'AAA', measured: 40, below: ['.hint 5:1'], unmeasured: 2 };
+  const report = renderReport({ system: 'Test', rows: [row], problems: [] });
+  assert.match(report, /\| AAA \| 40 \| 1 \| 2 \|/);
+  assert.match(report, /- Dark, Safari 1, \/a\/: `\.hint 5:1`/);
 });
 
 test('real contrast: the report lists what was not tested', () => {
