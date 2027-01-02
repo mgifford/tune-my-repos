@@ -260,7 +260,7 @@ test('recommendMoreContrast: recommends support where it is missing, without fai
   const texts = [
     { ratio: 5, aa: 4.5, colors: 'grey on white', example: 'a' }, { ratio: 5, aa: 3 }, { ratio: 9, aa: 4.5 }, { ratio: 2, aa: 4.5 },
   ];
-  const measurements = [{ mode: { name: 'light' }, texts, unmeasured: 0 }];
+  const measurements = [{ page: '/0', mode: { name: 'light' }, texts, unmeasured: 0 }];
   const support = (...states) => states.map((state, i) => ({ page: `/${i}`, state }));
   const [all] = recommendMoreContrast(support('missing', 'missing'), measurements);
   assert.match(all, /This site does not respond .* 1 of 4 text elements in light mode meet AA but are below AAA.*grey on white \(5:1, for example `a`\)/);
@@ -273,6 +273,19 @@ test('recommendMoreContrast: recommends support where it is missing, without fai
   const md = renderSummary({ result: compareProblems([], []), pages: ['/0'], liveUrl: 'https://e.test/', measurements, moreContrastSupport: support('missing') });
   assert.match(md, /\*\*Result: passed\.\*\*/);
   assert.match(md, /### Recommendations \(not blocking\)/);
+});
+
+test('recommendMoreContrast: counts text only on the pages that lack support', () => {
+  const mode = { name: 'light' };
+  const low = { ratio: 5, aa: 4.5, colors: 'grey on white', example: 'a' };
+  const measurements = [
+    { page: '/plain', mode, texts: [{ ratio: 21, aa: 4.5 }], unmeasured: 0 },
+    { page: '/supported', mode, texts: [low, low], unmeasured: 0 },
+  ];
+  const support = [{ page: '/plain', state: 'missing' }, { page: '/supported', state: 'supported' }];
+  const [text] = recommendMoreContrast(support, measurements);
+  assert.match(text, /`\/plain` does not respond .*so the need is lower/);
+  assert.doesNotMatch(text, /grey on white/);
 });
 
 test('parseSwitch: off by default, and a typo stops the check', () => {
