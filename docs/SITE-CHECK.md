@@ -154,6 +154,13 @@ Softer colours for `prefers-contrast: less` therefore have room down to 4.5:1, o
 **These are listed but never fail the check:**
 
 - results axe could not decide, which need a person to look
+- a recommendation to support `prefers-contrast: more`, when no styles on a page
+  respond to it. It says how much text meets AA but not AAA contrast by default, and
+  which colours to start with. If only a script asks about it, or a stylesheet
+  cannot be read, it asks a person to look. WCAG 2.2 A and AA do not
+  require this support, but without it people who ask their system for more
+  contrast get no help from the site. The check always looks for this, whatever
+  the settings
 - pages that scroll sideways at 320 CSS pixels, a possible barrier under
   [WCAG 1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow)
 - files from other sites that do not load
@@ -185,6 +192,7 @@ problems also appear as error messages on the run.
 | `light and dark mode` | The rule fails on the same number of elements in both modes. |
 | `dark mode with more contrast` | The rule fails for people who use dark mode and ask for more contrast. Look for colours set under `prefers-contrast: more`. |
 | `light mode with less contrast` | Colours set under `prefers-contrast: less` are too soft. Keep them at AA. |
+| `Add support for prefers-contrast: more` | Add styles that raise text to AAA contrast and strengthen borders and focus outlines. Then set `more-contrast: true`, so the check tests them. |
 | `Best practice (axe)` | Not a WCAG failure, but worth fixing. |
 | `Text contrast below AAA` | Raise it to 7:1, or 4.5:1 for large text, under `prefers-contrast: more`. Record the exceptions you keep in `ACCESSIBILITY.md`. |
 | `Accessibility (axe could not decide)` | Check by hand. Text over a gradient or image is a common cause. |

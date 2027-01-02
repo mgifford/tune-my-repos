@@ -15,6 +15,7 @@ const {
   axeProblems,
   summariseContrast,
   unchangedModes,
+  recommendMoreContrast,
   parseSwitch,
   runCheck,
   startStaticServer,
@@ -255,6 +256,25 @@ test('unchangedModes: names modes whose text colours match the mode they should 
   assert.match(md, /\*\*Result: passed\.\*\*/);
 });
 
+test('recommendMoreContrast: recommends support where it is missing, without failing the check', () => {
+  const texts = [
+    { ratio: 5, aa: 4.5, colors: 'grey on white', example: 'a' }, { ratio: 5, aa: 3 }, { ratio: 9, aa: 4.5 }, { ratio: 2, aa: 4.5 },
+  ];
+  const measurements = [{ mode: { name: 'light' }, texts, unmeasured: 0 }];
+  const support = (...states) => states.map((state, i) => ({ page: `/${i}`, state }));
+  const [all] = recommendMoreContrast(support('missing', 'missing'), measurements);
+  assert.match(all, /This site does not respond .* 1 of 4 text elements in light mode meet AA but are below AAA.*grey on white \(5:1, for example `a`\)/);
+  assert.match(recommendMoreContrast(support('missing', 'supported'), measurements)[0], /`\/0` does not respond/);
+  assert.match(recommendMoreContrast(support('missing'), [{ ...measurements[0], texts: [texts[2]] }])[0], /so the need is lower/);
+  assert.match(recommendMoreContrast(support('unknown'), measurements)[0], /by hand\. This site: none was found/);
+  assert.match(recommendMoreContrast(support('script'), measurements)[0], /by hand\. This site: a script asks/);
+  assert.match(recommendMoreContrast(support('missing', 'missing', 'supported'), measurements)[0], /`\/0`, `\/1` do not respond/);
+  assert.deepEqual(recommendMoreContrast(support('supported'), measurements), []);
+  const md = renderSummary({ result: compareProblems([], []), pages: ['/0'], liveUrl: 'https://e.test/', measurements, moreContrastSupport: support('missing') });
+  assert.match(md, /\*\*Result: passed\.\*\*/);
+  assert.match(md, /### Recommendations \(not blocking\)/);
+});
+
 test('parseSwitch: off by default, and a typo stops the check', () => {
   assert.equal(parseSwitch('more-contrast', undefined), false);
   assert.equal(parseSwitch('more-contrast', ''), false);
@@ -416,4 +436,32 @@ test('runCheck: a theme saved on the first visit does not hide another mode', { 
   const { result } = await runCheck({ siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', lessContrast: true, pages });
   const found = result.newProblems.filter((p) => p.detail === 'color-contrast').map((p) => `${p.page} ${p.scheme}`);
   assert.deepEqual(found, pages.flatMap((p) => [`${p} dark`, `${p} dark, less contrast`]));
+});
+
+test('runCheck: finds prefers-contrast: more in styles and scripts', { skip: browserAvailable() }, async () => {
+  const page = (head, script = '') => `<!doctype html><html lang="en"><title>Page</title>${head}<main><h1>Page</h1></main><script>${script}</script></html>`;
+  // A second server stands in for a stylesheet on another site, which scripts cannot read.
+  const other = await startStaticServer(writeSite('other-site', {
+    'more.css': '@media (prefers-contrast:more){p{color:#000}}',
+    'plain.css': '/* (prefers-contrast: more) */ p{color:#333}',
+    'import.css': '@import "plain.css";',
+  }), '/');
+  const link = (file) => `<link rel="stylesheet" href="${other.origin}/${file}">`;
+  const expected = {
+    '/nested.html': ['supported', page('<style>@layer a { @supports (color: red) { @media (prefers-contrast: more) { p { color: #000 } } } }</style>')],
+    '/attribute.html': ['supported', page('<style media="(prefers-contrast)">p { color: #000 }</style>')],
+    '/script.html': ['script', page('', "matchMedia('(prefers-contrast: more)')")],
+    '/other.html': ['supported', page(link('more.css'))],
+    '/less.html': ['missing', page('<style>@media (prefers-contrast: less) { p { color: #555 } }</style>')],
+    '/comment.html': ['missing', page(link('plain.css'))],
+    '/import.html': ['unknown', page(link('import.css'))],
+  };
+  const dir = writeSite('more-support', Object.fromEntries(Object.entries(expected).map(([p, [, html]]) => [p.slice(1), html])));
+  try {
+    const report = await runCheck({ siteDir: dir, repository: 'mgifford/x', liveUrl: 'none', pages: Object.keys(expected) });
+    assert.deepEqual(report.moreContrastSupport.map((s) => [s.page, s.state]), Object.entries(expected).map(([p, [state]]) => [p, state]));
+    assert.deepEqual(report.result.newProblems, []);
+  } finally {
+    other.close();
+  }
 });

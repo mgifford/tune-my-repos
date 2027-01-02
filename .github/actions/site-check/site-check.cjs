@@ -179,6 +179,8 @@ function mergeSchemes(list) {
 
 // Add up axe's measurements per mode. The target is AAA with more contrast, and AA otherwise.
 // AAA asks for 7:1 where AA asks for 4.5:1, and 4.5:1 where AA asks for 3:1 (large text).
+const aaaRatio = (aa) => (aa === 3 ? 4.5 : 7);
+
 function summariseContrast(measurements) {
   const rows = new Map();
   for (const { mode, texts, unmeasured } of measurements) {
@@ -187,7 +189,7 @@ function summariseContrast(measurements) {
     rows.set(mode.name, row);
     row.unmeasured += unmeasured;
     for (const { ratio, aa } of texts) {
-      const needed = row.target === 'AA' ? aa : (aa === 3 ? 4.5 : 7);
+      const needed = row.target === 'AA' ? aa : aaaRatio(aa);
       row.measured += 1;
       if (ratio < needed) row.below += 1;
       row.low = Math.min(row.low, ratio);
@@ -207,10 +209,51 @@ function unchangedModes(measurements) {
   return [...compare([MODES[1]], [MODES[0]]), ...compare(MORE_CONTRAST_MODES, MODES), ...compare(LESS_CONTRAST_MODES, MODES)];
 }
 
-function renderContrast(measurements) {
+// Recommend prefers-contrast: more where pages do not respond to it. It is not a WCAG A
+// or AA requirement, so this never fails the check.
+function recommendMoreContrast(support, measurements) {
+  const names = (state) => {
+    const pages = support.filter((s) => s.state === state).map((s) => `\`${s.page}\``);
+    return pages.length && pages.length === support.length ? 'This site' : pages.join(', ');
+  };
+  const messages = [];
+  if (names('missing')) {
+    const counts = MODES.map((mode) => {
+      const texts = measurements.filter((m) => m.mode.name === mode.name).flatMap((m) => m.texts);
+      // Text below AA is left out, as it is already reported as a failure.
+      return { mode, total: texts.length, below: texts.filter((t) => t.ratio >= t.aa && t.ratio < aaaRatio(t.aa)) };
+    }).filter((c) => c.total);
+    const pairs = new Map();
+    for (const text of counts.flatMap((c) => c.below)) {
+      const pair = pairs.get(text.colors) || { ...text, count: 0 };
+      pair.count += 1;
+      pairs.set(text.colors, pair);
+    }
+    const common = [...pairs.values()].sort((a, b) => b.count - a.count).slice(0, 3)
+      .map((p) => `${p.colors} (${p.ratio}:1, for example \`${String(p.example).replace(/`/g, "'").slice(0, 100)}\`)`);
+    let need = '';
+    if (common.length) {
+      need = ` By default, ${counts.map((c) => `${c.below.length} of ${c.total} text elements in ${c.mode.name} mode`).join(' and ')}`
+        + ` meet AA but are below AAA contrast (7:1, or 4.5:1 for large text). Start with the most common colours: ${common.join('; ')}.`;
+    } else if (counts.length) {
+      need = ' No text that meets AA is below AAA contrast, so the need is lower, but borders, icons and focus outlines may still gain.';
+    }
+    messages.push(`**Add support for \`prefers-contrast: more\`.** ${names('missing')} ${/, /.test(names('missing')) ? 'do' : 'does'} not respond when a visitor asks their system for more contrast.${need}`
+      + ' WCAG 2.2 A and AA do not require this.');
+  }
+  if (names('script')) {
+    messages.push(`Check \`prefers-contrast: more\` support by hand. ${names('script')}: a script asks about more contrast, but no styles respond.`);
+  }
+  if (names('unknown')) {
+    messages.push(`Check \`prefers-contrast: more\` support by hand. ${names('unknown')}: none was found, but a stylesheet could not be read.`);
+  }
+  return messages;
+}
+
+function renderContrast(measurements, noMoreContrast) {
   const rows = summariseContrast(measurements).filter((r) => r.measured || r.unmeasured);
   if (!rows.length) return [];
-  const unchanged = unchangedModes(measurements).map((name) => {
+  const unchanged = unchangedModes(measurements).filter((name) => !(noMoreContrast && name.endsWith('more contrast'))).map((name) => {
     const [mode, contrast] = name.split(', ');
     const other = contrast ? `${mode} mode without that preference` : 'light mode';
     return `- **No text changed colour in ${describeModes([name])}**, compared with ${other}. `
@@ -226,7 +269,7 @@ function renderContrast(measurements) {
   ];
 }
 
-function renderSummary({ result, pages, liveUrl, comparisonNote, measurements = [] }) {
+function renderSummary({ result, pages, liveUrl, comparisonNote, measurements = [], moreContrastSupport = [] }) {
   const n = mergeSchemes(result.newProblems).length;
   const lines = ['## Site check', ''];
   lines.push(n ? `**Result: failed.** ${n} new problem(s).` : '**Result: passed.** No new problems.');
@@ -245,7 +288,10 @@ function renderSummary({ result, pages, liveUrl, comparisonNote, measurements = 
   section('Best-practice failures already on the live site (not blocking)', result.existingProblems.filter(bestPractice));
   section('Needs human review (not blocking)', result.review);
   section('Third-party requests that failed (not blocking)', result.nonBlocking);
-  lines.push(...renderContrast(measurements));
+  const recommendations = recommendMoreContrast(moreContrastSupport, measurements);
+  if (recommendations.length) lines.push('', '### Recommendations (not blocking)', '', ...recommendations.map((text) => `- ${text}`));
+  // The recommendation already explains why nothing changes with more contrast.
+  lines.push(...renderContrast(measurements, moreContrastSupport.length > 0 && moreContrastSupport.every((s) => ['missing', 'script'].includes(s.state))));
   lines.push('', 'Automated checks find only some barriers. A pass does not show WCAG conformance.');
   return `${lines.join('\n')}\n`;
 }
@@ -256,6 +302,9 @@ async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContr
     const { violations, incomplete, passes } = await window.axe.run(document, {
       runOnly: { type: 'tag', values: tags },
       rules,
+      // Without this, axe also requests stylesheets from other sites, and their refusals
+      // look like errors on the page. No rule used here needs them.
+      preload: { assets: ['media'] },
       resultTypes: ['violations', 'incomplete', ...(measure ? ['passes'] : [])],
     });
     const contrastOf = (node) => {
@@ -277,8 +326,8 @@ async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContr
     });
     const nodes = (list) => list.filter((r) => r.id === 'color-contrast').flatMap((r) => r.nodes);
     const contrast = measure ? {
-      texts: nodes([...violations, ...passes]).map(contrastOf).filter(Boolean)
-        .map((d) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio), colors: `${d.fgColor} on ${d.bgColor}` })),
+      texts: nodes([...violations, ...passes]).filter(contrastOf).map((node) => [contrastOf(node), node])
+        .map(([d, node]) => ({ ratio: d.contrastRatio, aa: parseFloat(d.expectedContrastRatio), colors: `${d.fgColor} on ${d.bgColor}`, example: node.target.flat().join(' ') })),
       unmeasured: nodes(incomplete).length,
     } : null;
     return { violations: withLowest(violations), incomplete: brief(incomplete), contrast };
@@ -287,6 +336,45 @@ async function runAxe(page, axeSource, axeTags, { checkAaaContrast, measureContr
     rules: checkAaaContrast ? { [AAA_CONTRAST_RULE]: { enabled: true } } : {},
     measure: measureContrast,
   });
+}
+
+const MORE_CONTRAST_QUERY = /\(\s*prefers-contrast\s*(:\s*more\s*)?\)/i;
+
+// Record the media queries that scripts ask about, before any of them run.
+function recordMediaQueries() {
+  const original = window.matchMedia;
+  window.siteCheckQueries = [];
+  window.matchMedia = function matchMedia(query) {
+    window.siteCheckQueries.push(String(query));
+    return original.call(window, query);
+  };
+}
+
+// Whether a page's styles respond to prefers-contrast: more. 'script' means only a script
+// asks, which may be a fingerprinting library rather than support.
+// 'unknown' means nothing was found but a stylesheet could not be read.
+async function findMoreContrastSupport(page, stylesheets) {
+  const { queries, unread, scripts } = await page.evaluate(() => {
+    const found = { queries: [], unread: [], scripts: window.siteCheckQueries || [] };
+    const visit = (owner) => {
+      if (owner.media) found.queries.push(owner.media.mediaText);
+      let rules;
+      // Chrome refuses to show the rules of a stylesheet from another site.
+      try { rules = owner.cssRules; } catch { found.unread.push(owner.href); }
+      for (const rule of rules || []) {
+        if (rule.styleSheet) visit(rule.styleSheet);
+        if (rule.media || rule.cssRules) visit(rule);
+      }
+    };
+    [...document.styleSheets, ...document.adoptedStyleSheets].forEach(visit);
+    return found;
+  });
+  const texts = await Promise.all(unread.map((href) => (stylesheets.has(href) ? stylesheets.get(href)().catch(() => null) : null)));
+  const css = texts.map((text) => (text || '').replace(/\/\*[\s\S]*?\*\//g, ''));
+  if ([...queries, ...css].some((text) => MORE_CONTRAST_QUERY.test(text))) return 'supported';
+  // An imported stylesheet inside one from another site is not followed.
+  if (scripts.some((query) => MORE_CONTRAST_QUERY.test(query))) return 'script';
+  return texts.includes(null) || css.some((text) => /@import/i.test(text)) ? 'unknown' : 'missing';
 }
 
 // How far the page itself scrolls sideways at 320 CSS pixels. Regions that scroll
@@ -347,7 +435,7 @@ function axeProblems({ violations, incomplete }, axeTags) {
   ];
 }
 
-async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes, measurements }) {
+async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignorePaths, modes, measurements, moreContrastSupport }) {
   const problems = [];
   const seen = new Set();
   const add = (kind, page, detail, extra) => {
@@ -370,7 +458,12 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
     page.on('console', (m) => {
       if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) add('console-error', pagePath, clean(m.text()));
     });
-    page.on('response', (r) => { if (r.status() >= 400) failed(r.url(), r.status()); });
+    const stylesheets = new Map();
+    page.on('response', (r) => {
+      if (r.status() >= 400) failed(r.url(), r.status());
+      else if (r.request().resourceType() === 'stylesheet') stylesheets.set(r.url(), () => r.text());
+    });
+    if (moreContrastSupport) await page.addInitScript(recordMediaQueries);
     page.on('requestfailed', (r) => {
       const why = r.failure() ? r.failure().errorText : 'failed';
       if (why !== 'net::ERR_ABORTED') failed(r.url(), why);
@@ -386,6 +479,7 @@ async function inspectSite(context, siteUrl, pages, { axeSource, axeTags, ignore
         checkedLinks.add(sp);
         links.push([href, sp]);
       }
+      if (moreContrastSupport) moreContrastSupport.push({ page: pagePath, state: await findMoreContrastSupport(page, stylesheets) });
       linkPhase = true;
       const statuses = await page.evaluate((urls) => Promise.all(urls.map((u) => fetch(u).then((r) => r.status, () => 'no response'))),
         links.map(([href]) => href));
@@ -452,7 +546,8 @@ async function runCheck(opts) {
     }
     // Measure contrast on the copy being checked only; the live site needs no table.
     const measurements = [];
-    const prProblems = await inspectSite(context, localUrl, pages, { ...settings, measurements });
+    const moreContrastSupport = [];
+    const prProblems = await inspectSite(context, localUrl, pages, { ...settings, measurements, moreContrastSupport });
     let liveProblems = null;
     let comparisonNote = '';
     let liveUrl = site.liveUrl;
@@ -468,7 +563,7 @@ async function runCheck(opts) {
       liveProblems.push(...await inspectSite(context, liveUrl, again, settings));
       result = compareProblems(prProblems, liveProblems);
     }
-    return { result, pages, liveUrl, comparisonNote, measurements };
+    return { result, pages, liveUrl, comparisonNote, measurements, moreContrastSupport };
   } finally {
     await browser.close();
     server.close();
@@ -504,6 +599,9 @@ async function main(env) {
   for (const p of mergeSchemes(report.result.newProblems).slice(0, 10)) {
     console.log(`::error title=Site check::${describe(p).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
   }
+  for (const text of recommendMoreContrast(report.moreContrastSupport, report.measurements)) {
+    console.log(`::warning title=Site check::${text.replace(/[*`]/g, '').replace(/%/g, '%25')}`);
+  }
   return report.result.newProblems.length ? 1 : 0;
 }
 
@@ -516,4 +614,4 @@ if (require.main === module) {
 
 const ALL_MODES = [...MODES, ...MORE_CONTRAST_MODES, ...LESS_CONTRAST_MODES];
 
-module.exports = { ALL_MODES, emulateMode, deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, unchangedModes, parseSwitch, runCheck };
+module.exports = { ALL_MODES, emulateMode, deriveSite, resolveStaticPath, startStaticServer, pickPages, isIgnored, compareProblems, renderSummary, axeProblems, summariseContrast, unchangedModes, recommendMoreContrast, parseSwitch, runCheck };
