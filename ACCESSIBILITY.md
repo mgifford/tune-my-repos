@@ -10,6 +10,7 @@ The code is in this repository, in [`.github/actions/site-check`](.github/action
 | --- | --- | --- |
 | tune-my-repos | [`site-check.yml`](.github/workflows/site-check.yml) | Site check |
 | [open-scans](https://github.com/mgifford/open-scans) | [`site-check.yml`](https://github.com/mgifford/open-scans/blob/main/.github/workflows/site-check.yml) | Site check |
+| [ACCESSIBILITY.md](https://github.com/mgifford/ACCESSIBILITY.md) | [`site-check.yml`](https://github.com/mgifford/ACCESSIBILITY.md/blob/main/.github/workflows/site-check.yml) | Site check |
 | [ox.ca](https://github.com/mgifford/ox.ca) | [`quality.yml`](https://github.com/mgifford/ox.ca/blob/main/.github/workflows/quality.yml) | quality |
 | [STYLES.md](https://github.com/mgifford/STYLES.md) | [`accessibility-scan.yml`](https://github.com/mgifford/STYLES.md/blob/main/.github/workflows/accessibility-scan.yml) | Site check |
 | [SUSTAINABILITY.md](https://github.com/mgifford/SUSTAINABILITY.md) | [`ci.yml`](https://github.com/mgifford/SUSTAINABILITY.md/blob/main/.github/workflows/ci.yml) | jekyll-build-check |
