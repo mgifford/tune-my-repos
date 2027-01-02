@@ -1,0 +1,64 @@
+name: Real contrast settings
+
+# Turns on the contrast setting of Windows and macOS on throwaway machines, and opens the
+# live sites in the browsers installed there. The site check only emulates these settings,
+# and only in Chrome. Start it by hand, for example after changing contrast styles. It also
+# runs when the script itself changes. Nothing is scheduled. See docs/REAL-CONTRAST.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Full page addresses, separated by spaces. Empty means the four main sites.
+        default: ''
+  pull_request:
+    paths:
+      - scripts/real-contrast.cjs
+      - scripts/windows-contrast-theme.ps1
+      - .github/workflows/real-contrast.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-contrast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-contrast:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows contrast theme }
+          - { os: macos-latest, name: macOS Increase contrast }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install axe-core
+        working-directory: .github/actions/site-check
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Allow Safari to be automated
+        if: runner.os == 'macOS'
+        run: sudo safaridriver --enable
+
+      - name: Open the sites with the setting off, then on
+        env:
+          PAGES: ${{ inputs.pages }}
+          OUT_DIR: real-contrast
+        run: node scripts/real-contrast.cjs
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-contrast-${{ runner.os }}
+          path: real-contrast
+          retention-days: 14
